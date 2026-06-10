@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Apostila — React Native + Spring Security (JWT)</title>
+<style>
+  :root {
+    /* ── React Native (azul) ── */
+    --az-escuro:   #0c2d54;
+    --az-medio:    #1565c0;
+    --az-claro:    #2196f3;
+    --az-suave:    #e3f2fd;
+    /* ── Spring Boot (vermelho) ── */
+    --vm-escuro:   #7f1d1d;
+    --vm-medio:    #b91c1c;
+    --vm-claro:    #ef4444;
+    --vm-suave:    #fff1f2;
+    /* ── Fusão (violeta) ── */
+    --blend-escuro: #3b0764;
+    --blend-medio:  #7c3aed;
+    --blend-claro:  #a78bfa;
+    --blend-suave:  #ede9fe;
+    /* ── Auxiliares ── */
+    --verde:       #1e8449;
+    --amarelo:     #d4ac0d;
+    --roxo:        #6c3483;
+    --laranja:     #ca6f1e;
+    --cinza-bg:    #f5f0fb;
+    --cinza-borda: #ddd6fe;
+    --texto:       #1e0a3c;
+    --sidebar-w:   290px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: var(--texto);
+    background: var(--cinza-bg);
+    line-height: 1.7;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: var(--sidebar-w);
+    height: 100vh;
+    background: linear-gradient(180deg, #0c2d54 0%, #2d0e5c 50%, #7f1d1d 100%);
+    overflow-y: auto;
+    z-index: 100;
+  }
+  .sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .sidebar-header h1 { color:#fff; font-size:15px; font-weight:700; line-height:1.4; }
+  .sidebar-header p  { color: #c4b5fd; font-size:12px; margin-top:4px; }
+  .sidebar nav { padding: 12px 0 40px; }
+  .nav-group-title {
+    color: rgba(255,255,255,.4);
+    font-size:10px; font-weight:700; letter-spacing:1.5px;
+    text-transform:uppercase;
+    padding: 16px 20px 4px;
+  }
+  .sidebar nav a {
+    display:block; color:rgba(255,255,255,.75);
+    text-decoration:none; font-size:13px;
+    padding: 7px 20px;
+    border-left: 3px solid transparent;
+    transition: all .2s;
+  }
+  .sidebar nav a:hover, .sidebar nav a.ativo {
+    color:#fff;
+    background: rgba(167,139,250,.18);
+    border-left-color: #c4b5fd;
+  }
+  .sidebar nav a .num {
+    display:inline-block;
+    background: rgba(167,139,250,.25); color:#c4b5fd;
+    font-size:10px; font-weight:700;
+    width:20px; height:20px; line-height:20px;
+    text-align:center; border-radius:4px; margin-right:8px;
+  }
+  .sidebar::-webkit-scrollbar { width:4px; }
+  .sidebar::-webkit-scrollbar-track { background:transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:2px; }
+
+  /* ── Conteúdo ── */
+  .content { margin-left: var(--sidebar-w); padding: 0 0 80px; }
+
+  .hero {
+    background: linear-gradient(135deg, var(--az-escuro) 0%, var(--az-medio) 30%, var(--blend-escuro) 60%, var(--vm-medio) 85%, var(--vm-escuro) 100%);
+    color:#fff; padding: 60px 60px 50px;
+  }
+  .hero h1 { font-size:32px; font-weight:800; margin-bottom:10px; }
+  .hero p   { font-size:16px; opacity:.85; max-width:640px; }
+  .badges   { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
+  .badge {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    color:#fff; padding:4px 12px; border-radius:20px;
+    font-size:12px; font-weight:600;
+  }
+
+  section { max-width:900px; margin:0 auto; padding:50px 60px 10px; }
+  section:first-of-type { padding-top:40px; }
+
+  .section-title {
+    display:flex; align-items:center; gap:14px;
+    margin-bottom:24px; padding-bottom:14px;
+    border-bottom: 2px solid var(--cinza-borda);
+  }
+  .section-num {
+    background: linear-gradient(135deg, var(--az-claro), var(--blend-medio), var(--vm-claro));
+    color:#fff;
+    font-size:13px; font-weight:800;
+    min-width:36px; height:36px;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:8px;
+  }
+  .section-title h2 { font-size:22px; color: var(--blend-escuro); }
+
+  h3 {
+    font-size:16px; color: var(--blend-medio);
+    margin:28px 0 10px;
+    padding-left:12px;
+    border-left:3px solid var(--blend-claro);
+  }
+
+  p { margin-bottom:14px; font-size:15px; }
+
+  /* ── Caixas informativas ── */
+  .box { border-radius:8px; padding:16px 20px; margin:20px 0; font-size:14px; }
+  .box-dica    { background: var(--blend-suave); border-left:4px solid var(--blend-medio); }
+  .box-aviso   { background:#fef9e7; border-left:4px solid var(--amarelo); }
+  .box-info    { background:#eafaf1; border-left:4px solid var(--verde); }
+  .box-erro    { background:#fff0f0; border-left:4px solid #e53935; }
+  .box-azul    { background:#e8eaf6; border-left:4px solid #3f51b5; }
+  .box-roxo    { background:#f3eafc; border-left:4px solid var(--roxo); }
+  .box strong  { font-weight:700; display:block; margin-bottom:4px; }
+  .box ul, .box ol { padding-left:18px; margin-top:6px; line-height:2; }
+
+  /* ── Diagrama / código dark ── */
+  .diagrama {
+    background:#0a1929; color:#a9b7c6;
+    font-family:'Courier New', monospace; font-size:13px;
+    padding:24px; border-radius:8px; margin:20px 0;
+    line-height:1.8; overflow-x:auto;
+  }
+  .diagrama pre { white-space: pre; }
+  .diagrama .dest   { color:#90caf9; font-weight:700; }
+  .diagrama .verde  { color:#6dbf67; }
+  .diagrama .amarelo{ color:#ffd700; }
+  .diagrama .roxo   { color:#c792ea; }
+  .diagrama .laranja{ color:#f78c6c; }
+  .diagrama .kw     { color:#c084fc; }
+  .diagrama .fn     { color:#60a5fa; }
+  .diagrama .str    { color:#86efac; }
+  .diagrama .cm     { color:#37526e; font-style:italic; }
+  .diagrama .an     { color:#34d399; }
+  .diagrama .nm     { color:#fb923c; }
+  .diagrama .pp     { color:#94a3b8; }
+  .diagrama .tg     { color:#7ec8e3; }
+  .diagrama .at     { color:#fbbf24; }
+
+  /* ── Tabela ── */
+  table { width:100%; border-collapse:collapse; margin:20px 0; font-size:14px; }
+  th    { background: linear-gradient(90deg, var(--az-escuro), var(--blend-escuro), var(--vm-escuro)); color:#fff; padding:10px 14px; text-align:left; font-weight:600; }
+  td    { padding:9px 14px; border-bottom:1px solid var(--cinza-borda); }
+  tr:nth-child(even) td { background: var(--blend-suave); }
+
+  code:not([class]) {
+    background:#ede9fe; color:#5b21b6;
+    padding:2px 6px; border-radius:4px;
+    font-size:13px; font-family:'Courier New', monospace;
+  }
+
+  hr.divisor { border:none; border-top:1px solid var(--cinza-borda); margin:40px 0; }
+
+  /* ── Cards de passos ── */
+  .cards-etapas {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr));
+    gap:14px; margin:24px 0;
+  }
+  .card-etapa {
+    background:#fff; border:1.5px solid var(--cinza-borda);
+    border-radius:10px; padding:18px 16px;
+    border-top:4px solid var(--blend-medio);
+  }
+  .card-etapa .num { font-size:11px; font-weight:700; color:var(--blend-medio); text-transform:uppercase; letter-spacing:.08em; }
+  .card-etapa h4   { font-size:15px; font-weight:700; color:var(--blend-escuro); margin:4px 0 8px; }
+  .card-etapa p    { font-size:13px; color:#555; margin:0; line-height:1.55; }
+
+  .card-etapa.c1 { border-top-color:#2196f3; } .card-etapa.c1 .num { color:#1565c0; }
+  .card-etapa.c2 { border-top-color:#7c3aed; } .card-etapa.c2 .num { color:#5b21b6; }
+  .card-etapa.c3 { border-top-color:#b91c1c; } .card-etapa.c3 .num { color:#7f1d1d; }
+  .card-etapa.c4 { border-top-color:#ef4444; } .card-etapa.c4 .num { color:#b91c1c; }
+  .card-etapa.c5 { border-top-color:#a78bfa; } .card-etapa.c5 .num { color:#7c3aed; }
+
+  /* ── Processo / timeline ── */
+  .processo {
+    display:flex; flex-direction:column; gap:0; margin:24px 0;
+    position:relative;
+  }
+  .processo::before {
+    content:''; position:absolute;
+    left:22px; top:28px; bottom:28px; width:2px;
+    background: var(--cinza-borda);
+  }
+  .processo-item {
+    display:flex; gap:20px; align-items:flex-start; padding:12px 0;
+    position:relative;
+  }
+  .processo-num {
+    width:44px; height:44px; flex-shrink:0;
+    background: linear-gradient(135deg, var(--az-claro), var(--blend-medio), var(--vm-claro));
+    color:#fff;
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:15px; font-weight:800; z-index:1;
+  }
+  .processo-body { flex:1; }
+  .processo-body h4 { font-size:15px; font-weight:700; color:var(--blend-escuro); margin-bottom:4px; }
+  .processo-body p  { font-size:14px; margin:0; color:#555; }
+
+  /* ── Comparativo ── */
+  .comparativo {
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0;
+  }
+  .comp-card {
+    background:#fff; border:1.5px solid var(--cinza-borda);
+    border-radius:10px; padding:18px;
+  }
+  .comp-card h4 {
+    font-size:14px; font-weight:700; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .comp-card ul { padding-left:16px; font-size:13.5px; line-height:2; color:#444; }
+
+  /* ── Tags inline ── */
+  .tag-verde  { background:#eafaf1; color:var(--verde);      border:1px solid #a9dfbf; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-az     { background:#e3f2fd; color:var(--az-medio);  border:1px solid #90caf9; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-azul   { background:#ede9fe; color:var(--blend-medio);border:1px solid #c4b5fd; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-roxo   { background:#fff1f2; color:var(--vm-medio);  border:1px solid #fca5a5; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+
+  /* ── Exemplo / card destacado ── */
+  .exemplo-real {
+    background:#fff; border:1.5px solid var(--cinza-borda);
+    border-radius:10px; padding:20px 22px; margin:20px 0;
+  }
+  .exemplo-real .label {
+    font-size:11px; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--blend-medio); margin-bottom:8px;
+  }
+  .exemplo-real h4 { font-size:16px; font-weight:700; color:var(--blend-escuro); margin-bottom:10px; }
+  .exemplo-real p  { font-size:14px; margin-bottom:10px; color:#444; }
+  .exemplo-real p:last-child { margin-bottom:0; }
+
+  /* ── Rodapé ── */
+  .rodape { text-align:center; margin-top:50px; color:#888; font-size:13px; }
+  .rodape p { margin-bottom:4px; }
+
+  @media (max-width:768px) {
+    .sidebar { display:none; }
+    .content { margin-left:0; }
+    section { padding:30px 24px 10px; }
+    .hero { padding:40px 24px 30px; }
+    .comparativo { grid-template-columns:1fr; }
+    .cards-etapas { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:480px) {
+    .cards-etapas { grid-template-columns:1fr; }
+  }
+</style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    .apostila-topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 300;
+      height: 60px;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .topbar-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      background: #fff1f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s, color .15s, border-color .15s;
+      white-space: nowrap;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .topbar-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      flex: 1;
+      text-align: center;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .theme-toggle {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #fdf2f2;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, border-color .15s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .theme-toggle:hover { background: #fff1f2; border-color: #fecaca; }
+    .sidebar { top: 60px !important; height: calc(100vh - 60px) !important; }
+    .content  { padding-top: 60px; }
+    body.dark {
+      --cinza-bg:    #111010;
+      --blend-suave: #1c1919;
+      --az-suave:    #1c1919;
+      --vm-suave:    #1c1919;
+      --cinza-borda: #3a2e2e;
+      --texto:       #f2e8e8;
+    }
+    body.dark { background: #111010 !important; color: #f2e8e8; }
+    body.dark .apostila-topbar { background: rgba(17,16,16,.96); border-bottom-color: #3a2e2e; }
+    body.dark .topbar-back { color: #fca5a5; background: #1c1919; border-color: #3a2e2e; }
+    body.dark .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    body.dark .topbar-title { color: #fca5a5; }
+    body.dark .theme-toggle { background: #1c1919; border-color: #3a2e2e; }
+    body.dark .box-dica  { background: #1a1515; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-aviso { background: #1a1811; border-left-color: #f59e0b; color: #f2e8e8; }
+    body.dark .box-info  { background: #111a13; border-left-color: #22c55e; color: #f2e8e8; }
+    body.dark .box-erro  { background: #1c1213; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-azul  { background: #111520; border-left-color: #60a5fa; color: #f2e8e8; }
+    body.dark .box-roxo  { background: #15111e; border-left-color: #a78bfa; color: #f2e8e8; }
+    body.dark td { border-color: #3a2e2e !important; color: #f2e8e8; }
+    body.dark tr:nth-child(even) td { background: #1c1919; }
+    body.dark .card-etapa, body.dark .comp-card, body.dark .cards-etapas .card-etapa {
+      background: #1c1919; border-color: #3a2e2e; color: #f2e8e8;
+    }
+    body.dark .card-etapa p, body.dark .comp-card ul, body.dark .processo-body p { color: #c9a8a8; }
+    body.dark .card-etapa h4, body.dark .processo-body h4 { color: #f2e8e8; }
+    body.dark .exemplo-real { background: #1c1919; border-color: #3a2e2e; color: #f2e8e8; }
+    body.dark .exemplo-real p { color: #c9a8a8; }
+    body.dark .section-title h2 { color: #fca5a5; }
+    body.dark h3 { color: #f87171; }
+    body.dark p, body.dark li { color: #f2e8e8; }
+    body.dark code:not([class]) { background: #1c1919; color: #f87171; border-color: #3a2e2e; }
+  </style>
+  <script>if(localStorage.getItem('theme')==='dark')document.documentElement.style.background='#111010';</script>
+</head>
+<body>
+<script>if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark');</script>
+
+<header class="apostila-topbar">
+  <a class="topbar-back" href="../index.html">← Início</a>
+  <span class="topbar-title">React Native + Spring Security · Integração JWT</span>
+  <button class="theme-toggle" id="themeToggle" title="Alternar modo claro/escuro">🌙</button>
+</header>
+
+<!-- ══════════════ SIDEBAR ══════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>React Native +<br>Spring Security</h1>
+    <p>Integração JWT — Java 17 · ADS</p>
+  </div>
+  <nav>
+    <div class="nav-group-title">Conceito</div>
+    <a href="#s1"><span class="num">1</span> Visão Geral da Integração</a>
+    <a href="#s2"><span class="num">2</span> Fluxo JWT completo</a>
+
+    <div class="nav-group-title">Backend — Spring</div>
+    <a href="#s3"><span class="num">3</span> Dependências (pom.xml)</a>
+    <a href="#s4"><span class="num">4</span> Configuração CORS</a>
+    <a href="#s5"><span class="num">5</span> JwtUtil — gerar e validar</a>
+    <a href="#s6"><span class="num">6</span> JwtAuthFilter</a>
+    <a href="#s7"><span class="num">7</span> SecurityConfig (stateless)</a>
+    <a href="#s8"><span class="num">8</span> AuthController (login API)</a>
+
+    <div class="nav-group-title">Frontend — React Native</div>
+    <a href="#s9"><span class="num">9</span> Instalando dependências</a>
+    <a href="#s10"><span class="num">10</span> Serviço de autenticação</a>
+    <a href="#s11"><span class="num">11</span> AuthContext e navegação</a>
+    <a href="#s12"><span class="num">12</span> Telas Login e Home</a>
+
+    <div class="nav-group-title">Referência</div>
+    <a href="#s13"><span class="num">13</span> Erros Comuns</a>
+  </nav>
+</aside>
+
+<!-- ══════════════ CONTEÚDO ════════════════════════════════════════════ -->
+<main class="content">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>React Native + Spring Security — Integração JWT</h1>
+    <p>Apostila completa para conectar um app mobile React Native a um backend
+      Spring Boot protegido com Spring Security 6, usando <strong>JWT</strong>
+      (JSON Web Tokens) como mecanismo de autenticação stateless.
+      Passo a passo, do pom.xml à tela de login no celular.</p>
+    <div class="badges">
+      <span class="badge">Spring Boot 3.4.5</span>
+      <span class="badge">Spring Security 6</span>
+      <span class="badge">JWT (JJWT 0.12)</span>
+      <span class="badge">React Native (Expo)</span>
+      <span class="badge">AsyncStorage</span>
+      <span class="badge">Axios</span>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════ SEÇÃO 1 ══════════════════════════════════ -->
+  <section id="s1">
+    <div class="section-title">
+      <div class="section-num">1</div>
+      <h2>Visão Geral da Integração</h2>
+    </div>
+
+    <p>Quando o frontend é um app mobile (React Native), a abordagem de segurança muda completamente. Não existem sessões HTTP nem cookies — em vez disso, o backend emite um <strong>token JWT</strong> a cada login, e o app envia esse token em todas as requisições subsequentes.</p>
+
+    <p>Isso exige duas mudanças fundamentais no backend Spring Security: trocar o modo <strong>stateful</strong> (sessão) por <strong>stateless</strong> (JWT) e liberar o <strong>CORS</strong> para que o app mobile possa chamar a API.</p>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4><span class="tag-az">Thymeleaf (Web)</span> &nbsp;Sessão HTTP</h4>
+        <ul>
+          <li>Login cria sessão no servidor</li>
+          <li>Cookie JSESSIONID no browser</li>
+          <li>Logout invalida a sessão</li>
+          <li>Spring gerencia tudo</li>
+          <li>Não funciona no app mobile</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4><span class="tag-verde">React Native</span> &nbsp;JWT (Stateless)</h4>
+        <ul>
+          <li>Login retorna um token JWT</li>
+          <li>Token salvo no AsyncStorage</li>
+          <li>Cada request envia o token</li>
+          <li>Servidor não guarda estado</li>
+          <li>Funciona em qualquer cliente</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Os blocos que você vai criar</h3>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">Backend 1</div>
+        <h4>⚙️ JwtUtil</h4>
+        <p>Gera e valida tokens JWT com chave secreta e tempo de expiração.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">Backend 2</div>
+        <h4>🔍 JwtAuthFilter</h4>
+        <p>Intercepta cada request, extrai o token do header e autentica o usuário.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">Backend 3</div>
+        <h4>🔐 SecurityConfig</h4>
+        <p>Configura CORS, desativa CSRF e define a cadeia de filtros stateless.</p>
+      </div>
+      <div class="card-etapa c4">
+        <div class="num">Frontend 1</div>
+        <h4>📡 authService</h4>
+        <p>Funções JavaScript para chamar a API de login e salvar o token localmente.</p>
+      </div>
+      <div class="card-etapa c5">
+        <div class="num">Frontend 2</div>
+        <h4>🧭 AuthContext</h4>
+        <p>Contexto React que distribui o estado de login para todas as telas.</p>
+      </div>
+    </div>
+
+    <div class="box box-aviso">
+      <strong>⚠️ Pré-requisito: backend da apostila anterior</strong>
+      Esta apostila parte do projeto <strong>_SistemaLogin</strong> já criado com Spring Security.
+      Você vai <em>adaptar</em> o SecurityConfig existente e adicionar novas classes.
+      O banco de dados, a entidade <code>Usuario</code> e o <code>UsuarioRepository</code> permanecem iguais.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 2 ══════════════════════════════════ -->
+  <section id="s2">
+    <div class="section-title">
+      <div class="section-num">2</div>
+      <h2>Fluxo JWT Completo</h2>
+    </div>
+
+    <p>Entenda o que acontece do momento em que o usuário digita a senha no app até a resposta protegida do servidor.</p>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>App envia credenciais</h4>
+          <p>POST <code>/api/auth/login</code> com body JSON <code>{"email": "...", "senha": "..."}</code>. Sem cookie, sem sessão.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>AuthController autentica</h4>
+          <p>O <code>AuthenticationManager</code> chama o <code>UsuarioDetailsService</code>, que busca o usuário no banco e compara a senha com BCrypt.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Backend gera e devolve o JWT</h4>
+          <p>Se a autenticação passar, o <code>JwtUtil</code> cria um token assinado com validade de 24h e devolve no corpo da resposta JSON.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>App salva o token</h4>
+          <p>O React Native armazena o JWT no <code>AsyncStorage</code> (armazenamento local persistente do dispositivo).</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>App faz requisições protegidas</h4>
+          <p>Em cada chamada à API, o app inclui o header <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">6</div>
+        <div class="processo-body">
+          <h4>JwtAuthFilter valida o token</h4>
+          <p>O filtro intercepta a requisição, verifica a assinatura e a validade do JWT, e autentica o usuário no <code>SecurityContext</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">7</div>
+        <div class="processo-body">
+          <h4>Controller processa e responde</h4>
+          <p>Só depois do filtro liberar, a requisição chega ao Controller, que retorna os dados protegidos em JSON.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagrama"><pre><span class="cm">┌─────────────────────┐        HTTP/JSON       ┌──────────────────────────┐</span>
+<span class="cm">│   React Native App  │  ─────────────────────▶ │   Spring Boot Backend    │</span>
+<span class="cm">│                     │                          │                          │</span>
+<span class="cm">│  POST /api/auth/    │  {"email","senha"}       │  AuthController          │</span>
+<span class="cm">│       login         │ ─────────────────────▶   │  → AuthenticationManager │</span>
+<span class="cm">│                     │                          │  → UsuarioDetailsService │</span>
+<span class="cm">│  ← {"token":"..."}  │ ◀─────────────────────   │  → JwtUtil.generateToken │</span>
+<span class="cm">│                     │                          │                          │</span>
+<span class="cm">│  AsyncStorage.save  │                          │                          │</span>
+<span class="cm">│                     │                          │                          │</span>
+<span class="cm">│  GET /api/home      │  Bearer &lt;token&gt;          │  JwtAuthFilter           │</span>
+<span class="cm">│                     │ ─────────────────────▶   │  → JwtUtil.validate      │</span>
+<span class="cm">│  ← {dados}          │ ◀─────────────────────   │  → HomeController        │</span>
+<span class="cm">└─────────────────────┘                          └──────────────────────────┘</span></pre></div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 3 ══════════════════════════════════ -->
+  <section id="s3">
+    <div class="section-title">
+      <div class="section-num">3</div>
+      <h2>Dependências — pom.xml</h2>
+    </div>
+
+    <p>Além das dependências já existentes do projeto base, adicione a biblioteca <strong>JJWT</strong> para gerar e validar tokens JWT no Java.</p>
+
+    <div class="diagrama"><pre><span class="pp">&lt;!-- Adicionar ao pom.xml existente --&gt;</span>
+<span class="tg">&lt;dependencies&gt;</span>
+
+  <span class="pp">&lt;!-- Dependências já existentes (manter) --&gt;</span>
+  <span class="pp">&lt;!-- starter-security, starter-data-jpa, mysql-connector, lombok ... --&gt;</span>
+
+  <span class="pp">&lt;!-- JJWT: gerar e validar JSON Web Tokens no Java --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>io.jsonwebtoken<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>jjwt-api<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span><span class="nm">0.12.3</span><span class="tg">&lt;/version&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>io.jsonwebtoken<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>jjwt-impl<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span><span class="nm">0.12.3</span><span class="tg">&lt;/version&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>io.jsonwebtoken<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>jjwt-jackson<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span><span class="nm">0.12.3</span><span class="tg">&lt;/version&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- Web: habilita controllers REST (@RestController) --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-web<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+<span class="tg">&lt;/dependencies&gt;</span></pre></div>
+
+    <table>
+      <tr><th>Artefato</th><th>Para que serve</th></tr>
+      <tr><td><code>jjwt-api</code></td><td>Interface pública: classes <code>Jwts</code>, <code>Claims</code>, etc.</td></tr>
+      <tr><td><code>jjwt-impl</code></td><td>Implementação interna (runtime — não usada diretamente)</td></tr>
+      <tr><td><code>jjwt-jackson</code></td><td>Serialização JSON do payload do token via Jackson</td></tr>
+      <tr><td><code>starter-web</code></td><td>Habilita <code>@RestController</code> e respostas JSON automáticas</td></tr>
+    </table>
+
+    <div class="box box-dica">
+      <strong>💡 Por que 3 artefatos JJWT?</strong>
+      A biblioteca JJWT é dividida em API + implementação + serialização. Essa separação permite trocar a implementação sem alterar o código. Use sempre as três juntas com a mesma versão.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 4 ══════════════════════════════════ -->
+  <section id="s4">
+    <div class="section-title">
+      <div class="section-num">4</div>
+      <h2>Configuração CORS</h2>
+    </div>
+
+    <p><strong>CORS</strong> (Cross-Origin Resource Sharing) é o mecanismo que permite ao app React Native (rodando em uma origem diferente) chamar sua API. Sem configurar CORS, o servidor recusará todas as requisições vindas do app.</p>
+
+    <div class="box box-erro">
+      <strong>🚨 Por que o CORS bloqueia o app mobile?</strong>
+      O React Native usa um servidor de desenvolvimento em <code>localhost:8081</code> ou envia requisições diretamente do dispositivo. O Spring, por padrão, bloqueia qualquer origem diferente da própria aplicação. Você precisa liberar explicitamente.
+    </div>
+
+    <p>Crie a classe de configuração CORS em <code>config/CorsConfig.java</code>:</p>
+
+    <div class="diagrama"><pre><span class="an">@Configuration</span>
+<span class="kw">public class</span> <span class="fn">CorsConfig</span> <span class="kw">implements</span> WebMvcConfigurer {
+
+  <span class="an">@Override</span>
+  <span class="kw">public void</span> <span class="fn">addCorsMappings</span>(CorsRegistry registry) {
+    registry
+      .<span class="fn">addMapping</span>(<span class="str">"/**"</span>)           <span class="cm">// aplica em todas as rotas</span>
+      .<span class="fn">allowedOrigins</span>(<span class="str">"*"</span>)        <span class="cm">// qualquer origem (dev)</span>
+      .<span class="fn">allowedMethods</span>(
+          <span class="str">"GET"</span>, <span class="str">"POST"</span>, <span class="str">"PUT"</span>, <span class="str">"DELETE"</span>, <span class="str">"OPTIONS"</span>
+      )
+      .<span class="fn">allowedHeaders</span>(<span class="str">"*"</span>)        <span class="cm">// permite o header Authorization</span>
+      .<span class="fn">maxAge</span>(<span class="nm">3600</span>);              <span class="cm">// cache do preflight por 1h</span>
+  }
+}</pre></div>
+
+    <div class="box box-aviso">
+      <strong>⚠️ allowedOrigins("*") é só para desenvolvimento</strong>
+      Em produção, substitua <code>"*"</code> pelo domínio real do seu app ou servidor.
+      Exemplo: <code>.allowedOrigins("https://meuapp.com")</code>.
+      Nunca use <code>"*"</code> com <code>allowCredentials(true)</code> — essa combinação é proibida pelos browsers.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 5 ══════════════════════════════════ -->
+  <section id="s5">
+    <div class="section-title">
+      <div class="section-num">5</div>
+      <h2>JwtUtil — Gerar e Validar Tokens</h2>
+    </div>
+
+    <p>O <code>JwtUtil</code> é o componente responsável por toda a lógica JWT: criar o token com as informações do usuário, assinar com a chave secreta e validar tokens recebidos.</p>
+
+    <p>Crie em <code>security/JwtUtil.java</code>:</p>
+
+    <div class="diagrama"><pre><span class="an">@Component</span>
+<span class="kw">public class</span> <span class="fn">JwtUtil</span> {
+
+  <span class="cm">// Chave secreta: mínimo 256 bits para HMAC-SHA256</span>
+  <span class="an">@Value</span>(<span class="str">"${jwt.secret}"</span>)
+  <span class="kw">private</span> String secret;
+
+  <span class="cm">// Tempo de validade: 24 horas em milissegundos</span>
+  <span class="kw">private static final long</span> EXPIRATION = <span class="nm">86_400_000L</span>;
+
+  <span class="cm">// Converte a string da chave para um objeto SecretKey</span>
+  <span class="kw">private</span> SecretKey <span class="fn">getKey</span>() {
+    <span class="kw">return</span> Keys.<span class="fn">hmacShaKeyFor</span>(
+        Decoders.BASE64.<span class="fn">decode</span>(secret)
+    );
+  }
+
+  <span class="cm">// Gera um token JWT para o email fornecido</span>
+  <span class="kw">public</span> String <span class="fn">generateToken</span>(String email) {
+    <span class="kw">return</span> Jwts.<span class="fn">builder</span>()
+        .<span class="fn">subject</span>(email)
+        .<span class="fn">issuedAt</span>(<span class="kw">new</span> <span class="fn">Date</span>())
+        .<span class="fn">expiration</span>(<span class="kw">new</span> <span class="fn">Date</span>(System.<span class="fn">currentTimeMillis</span>() + EXPIRATION))
+        .<span class="fn">signWith</span>(<span class="fn">getKey</span>())
+        .<span class="fn">compact</span>();
+  }
+
+  <span class="cm">// Extrai o email (subject) de um token</span>
+  <span class="kw">public</span> String <span class="fn">extractEmail</span>(String token) {
+    <span class="kw">return</span> Jwts.<span class="fn">parser</span>()
+        .<span class="fn">verifyWith</span>(<span class="fn">getKey</span>())
+        .<span class="fn">build</span>()
+        .<span class="fn">parseSignedClaims</span>(token)
+        .<span class="fn">getPayload</span>()
+        .<span class="fn">getSubject</span>();
+  }
+
+  <span class="cm">// Retorna true se o token ainda não expirou e o email confere</span>
+  <span class="kw">public boolean</span> <span class="fn">isValid</span>(String token, UserDetails userDetails) {
+    <span class="kw">try</span> {
+      String email = <span class="fn">extractEmail</span>(token);
+      <span class="kw">return</span> email.<span class="fn">equals</span>(userDetails.<span class="fn">getUsername</span>());
+      <span class="cm">// JJWT lança exceção se o token estiver expirado</span>
+    } <span class="kw">catch</span> (JwtException e) {
+      <span class="kw">return false</span>;
+    }
+  }
+}</pre></div>
+
+    <p>Adicione a chave secreta no <code>application.properties</code>:</p>
+
+    <div class="diagrama"><pre><span class="cm"># Gere uma chave Base64 de 256 bits (32 bytes)</span>
+<span class="cm"># Exemplo rápido via terminal: openssl rand -base64 32</span>
+jwt.secret=dGhpcyBpcyBhIHZlcnkgc2VjcmV0IGtleSBmb3IgSldU</pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 Como gerar uma chave segura?</strong>
+      No terminal, execute: <code>openssl rand -base64 32</code>. Copie o resultado e cole no <code>application.properties</code>.
+      Nunca use uma string simples como chave — ela precisa de pelo menos 256 bits (32 bytes) para o algoritmo HS256.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 6 ══════════════════════════════════ -->
+  <section id="s6">
+    <div class="section-title">
+      <div class="section-num">6</div>
+      <h2>JwtAuthFilter — Interceptando Requisições</h2>
+    </div>
+
+    <p>Este filtro é executado em <strong>toda requisição</strong> que chega ao servidor. Ele verifica se há um token JWT válido no header <code>Authorization</code> e, se sim, autentica o usuário no <code>SecurityContext</code>.</p>
+
+    <p>Crie em <code>security/JwtAuthFilter.java</code>:</p>
+
+    <div class="diagrama"><pre><span class="an">@Component</span>
+<span class="kw">public class</span> <span class="fn">JwtAuthFilter</span>
+    <span class="kw">extends</span> OncePerRequestFilter {   <span class="cm">// executa exatamente 1x por request</span>
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> JwtUtil jwtUtil;
+  <span class="an">@Autowired</span> <span class="kw">private</span> UsuarioDetailsService userDetailsService;
+
+  <span class="an">@Override</span>
+  <span class="kw">protected void</span> <span class="fn">doFilterInternal</span>(
+      HttpServletRequest request,
+      HttpServletResponse response,
+      FilterChain filterChain) <span class="kw">throws</span> ServletException, IOException {
+
+    <span class="cm">// 1. Lê o header "Authorization: Bearer &lt;token&gt;"</span>
+    String authHeader = request.<span class="fn">getHeader</span>(<span class="str">"Authorization"</span>);
+
+    <span class="kw">if</span> (authHeader == <span class="kw">null</span> || !authHeader.<span class="fn">startsWith</span>(<span class="str">"Bearer "</span>)) {
+      <span class="cm">// Sem token → passa para o próximo filtro sem autenticar</span>
+      filterChain.<span class="fn">doFilter</span>(request, response);
+      <span class="kw">return</span>;
+    }
+
+    <span class="cm">// 2. Remove o prefixo "Bearer " e extrai o token puro</span>
+    String token = authHeader.<span class="fn">substring</span>(<span class="nm">7</span>);
+    String email = jwtUtil.<span class="fn">extractEmail</span>(token);
+
+    <span class="cm">// 3. Autentica apenas se ainda não estiver autenticado nesta request</span>
+    <span class="kw">if</span> (email != <span class="kw">null</span> &&
+        SecurityContextHolder.<span class="fn">getContext</span>().<span class="fn">getAuthentication</span>() == <span class="kw">null</span>) {
+
+      UserDetails userDetails =
+          userDetailsService.<span class="fn">loadUserByUsername</span>(email);
+
+      <span class="kw">if</span> (jwtUtil.<span class="fn">isValid</span>(token, userDetails)) {
+        <span class="cm">// 4. Cria o objeto de autenticação e coloca no contexto</span>
+        UsernamePasswordAuthenticationToken auth =
+            <span class="kw">new</span> <span class="fn">UsernamePasswordAuthenticationToken</span>(
+                userDetails, <span class="kw">null</span>, userDetails.<span class="fn">getAuthorities</span>()
+            );
+        auth.<span class="fn">setDetails</span>(
+            <span class="kw">new</span> <span class="fn">WebAuthenticationDetailsSource</span>().<span class="fn">buildDetails</span>(request)
+        );
+        SecurityContextHolder.<span class="fn">getContext</span>().<span class="fn">setAuthentication</span>(auth);
+      }
+    }
+
+    <span class="cm">// 5. Continua a cadeia de filtros</span>
+    filterChain.<span class="fn">doFilter</span>(request, response);
+  }
+}</pre></div>
+
+    <div class="box box-roxo">
+      <strong>🔌 O que é OncePerRequestFilter?</strong>
+      É uma classe base do Spring que garante que o método <code>doFilterInternal</code> seja chamado apenas uma vez por requisição, mesmo em casos de forward ou include internos. É a forma recomendada de criar filtros customizados no Spring Security.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 7 ══════════════════════════════════ -->
+  <section id="s7">
+    <div class="section-title">
+      <div class="section-num">7</div>
+      <h2>SecurityConfig — Modo Stateless</h2>
+    </div>
+
+    <p>Esta é a maior mudança em relação à configuração anterior. Você vai <strong>substituir</strong> o SecurityConfig do projeto Thymeleaf por uma versão adaptada para API REST.</p>
+
+    <div class="box box-azul">
+      <strong>ℹ️ O que muda em relação à configuração anterior?</strong>
+      <ul>
+        <li>CSRF é <strong>desativado</strong> — APIs stateless não usam cookies, então CSRF não se aplica</li>
+        <li>Sessão definida como <strong>STATELESS</strong> — o servidor não cria nem mantém sessão HTTP</li>
+        <li>O <strong>JwtAuthFilter</strong> é adicionado antes do filtro padrão de autenticação</li>
+        <li>A rota <code>/api/auth/**</code> é liberada para que o login funcione sem token</li>
+      </ul>
+    </div>
+
+    <div class="diagrama"><pre><span class="an">@Configuration</span>
+<span class="an">@EnableWebSecurity</span>
+<span class="kw">public class</span> <span class="fn">SecurityConfig</span> {
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> UsuarioDetailsService userDetailsService;
+  <span class="an">@Autowired</span> <span class="kw">private</span> JwtAuthFilter jwtAuthFilter;
+
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> PasswordEncoder <span class="fn">passwordEncoder</span>() {
+    <span class="kw">return new</span> <span class="fn">BCryptPasswordEncoder</span>();
+  }
+
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> AuthenticationManager <span class="fn">authenticationManager</span>(
+      AuthenticationConfiguration config) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> config.<span class="fn">getAuthenticationManager</span>();
+  }
+
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> SecurityFilterChain <span class="fn">securityFilterChain</span>(HttpSecurity http)
+      <span class="kw">throws</span> Exception {
+
+    http
+      <span class="cm">// 1. Desativa CSRF — APIs REST não usam cookies de sessão</span>
+      .<span class="fn">csrf</span>(csrf -> csrf.<span class="fn">disable</span>())
+
+      <span class="cm">// 2. Sessão stateless — sem HttpSession no servidor</span>
+      .<span class="fn">sessionManagement</span>(session -> session
+          .<span class="fn">sessionCreationPolicy</span>(SessionCreationPolicy.STATELESS)
+      )
+
+      <span class="cm">// 3. Regras de acesso por rota</span>
+      .<span class="fn">authorizeHttpRequests</span>(auth -> auth
+          .<span class="fn">requestMatchers</span>(<span class="str">"/api/auth/**"</span>).<span class="fn">permitAll</span>()  <span class="cm">// login público</span>
+          .<span class="fn">requestMatchers</span>(<span class="str">"/api/admin/**"</span>).<span class="fn">hasRole</span>(<span class="str">"ADMIN"</span>)
+          .<span class="fn">anyRequest</span>().<span class="fn">authenticated</span>()                 <span class="cm">// resto exige JWT</span>
+      )
+
+      <span class="cm">// 4. Adiciona o filtro JWT antes do filtro padrão de usuário/senha</span>
+      .<span class="fn">addFilterBefore</span>(
+          jwtAuthFilter,
+          UsernamePasswordAuthenticationFilter.<span class="kw">class</span>
+      );
+
+    <span class="kw">return</span> http.<span class="fn">build</span>();
+  }
+}</pre></div>
+
+    <table>
+      <tr><th>Configuração</th><th>Valor</th><th>Motivo</th></tr>
+      <tr><td><code>csrf.disable()</code></td><td>Desativado</td><td>APIs JWT não usam cookies de sessão</td></tr>
+      <tr><td><code>SessionCreationPolicy</code></td><td>STATELESS</td><td>Servidor não guarda estado entre requests</td></tr>
+      <tr><td><code>addFilterBefore</code></td><td>JwtAuthFilter</td><td>Valida o token antes de qualquer verificação de auth padrão</td></tr>
+      <tr><td><code>/api/auth/**</code></td><td>permitAll</td><td>O endpoint de login precisa ser público</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 8 ══════════════════════════════════ -->
+  <section id="s8">
+    <div class="section-title">
+      <div class="section-num">8</div>
+      <h2>AuthController — Endpoint de Login</h2>
+    </div>
+
+    <p>Este controller expõe os endpoints REST para autenticação. Ao contrário do projeto Thymeleaf, aqui o Spring Security <strong>não intercepta</strong> o POST de login — você controla o processo manualmente.</p>
+
+    <p>Crie em <code>controller/AuthController.java</code>:</p>
+
+    <div class="diagrama"><pre><span class="an">@RestController</span>
+<span class="an">@RequestMapping</span>(<span class="str">"/api/auth"</span>)
+<span class="kw">public class</span> <span class="fn">AuthController</span> {
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> AuthenticationManager authManager;
+  <span class="an">@Autowired</span> <span class="kw">private</span> JwtUtil jwtUtil;
+
+  <span class="cm">// POST /api/auth/login → retorna JWT</span>
+  <span class="an">@PostMapping</span>(<span class="str">"/login"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">login</span>(<span class="an">@RequestBody</span> LoginRequest req) {
+    <span class="kw">try</span> {
+      <span class="cm">// 1. Autentica com o AuthenticationManager</span>
+      authManager.<span class="fn">authenticate</span>(
+          <span class="kw">new</span> <span class="fn">UsernamePasswordAuthenticationToken</span>(
+              req.<span class="fn">getEmail</span>(), req.<span class="fn">getSenha</span>()
+          )
+      );
+
+      <span class="cm">// 2. Se não lançou exceção, credenciais estão corretas</span>
+      String token = jwtUtil.<span class="fn">generateToken</span>(req.<span class="fn">getEmail</span>());
+
+      <span class="cm">// 3. Devolve o token em JSON</span>
+      <span class="kw">return</span> ResponseEntity.<span class="fn">ok</span>(
+          Map.<span class="fn">of</span>(<span class="str">"token"</span>, token, <span class="str">"email"</span>, req.<span class="fn">getEmail</span>())
+      );
+
+    } <span class="kw">catch</span> (BadCredentialsException e) {
+      <span class="kw">return</span> ResponseEntity
+          .<span class="fn">status</span>(HttpStatus.UNAUTHORIZED)
+          .<span class="fn">body</span>(Map.<span class="fn">of</span>(<span class="str">"erro"</span>, <span class="str">"E-mail ou senha inválidos"</span>));
+    }
+  }
+}
+
+<span class="cm">// DTO simples para receber o body JSON</span>
+<span class="an">@Data</span>
+<span class="kw">class</span> <span class="fn">LoginRequest</span> {
+  <span class="kw">private</span> String email;
+  <span class="kw">private</span> String senha;
+}</pre></div>
+
+    <div class="box box-info">
+      <strong>✅ Teste o endpoint antes de ir para o React Native</strong>
+      Use o Postman ou Insomnia para testar:
+      <ul>
+        <li>POST <code>http://localhost:8080/api/auth/login</code></li>
+        <li>Body JSON: <code>{"email": "teste@email.com", "senha": "123456"}</code></li>
+        <li>Resposta esperada: <code>{"token": "eyJ...", "email": "teste@email.com"}</code></li>
+      </ul>
+      Se retornar o token, o backend está pronto. Só então parta para o React Native.
+    </div>
+
+    <p>Também crie um endpoint protegido para testar o fluxo completo:</p>
+
+    <div class="diagrama"><pre><span class="an">@RestController</span>
+<span class="an">@RequestMapping</span>(<span class="str">"/api"</span>)
+<span class="kw">public class</span> <span class="fn">HomeController</span> {
+
+  <span class="cm">// GET /api/home → só acessível com token válido</span>
+  <span class="an">@GetMapping</span>(<span class="str">"/home"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">home</span>(Authentication auth) {
+    <span class="kw">return</span> ResponseEntity.<span class="fn">ok</span>(
+        Map.<span class="fn">of</span>(
+            <span class="str">"mensagem"</span>, <span class="str">"Bem-vindo!"</span>,
+            <span class="str">"email"</span>, auth.<span class="fn">getName</span>()
+        )
+    );
+  }
+}</pre></div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 9 ══════════════════════════════════ -->
+  <section id="s9">
+    <div class="section-title">
+      <div class="section-num">9</div>
+      <h2>React Native — Instalando Dependências</h2>
+    </div>
+
+    <p>No projeto React Native (Expo), instale as duas bibliotecas essenciais: <strong>Axios</strong> para as chamadas HTTP e <strong>AsyncStorage</strong> para salvar o token localmente no dispositivo.</p>
+
+    <div class="diagrama"><pre><span class="cm"># Dentro da pasta do projeto React Native</span>
+
+<span class="cm"># Axios: cliente HTTP com suporte a interceptors e headers globais</span>
+<span class="verde">npx expo install axios</span>
+
+<span class="cm"># AsyncStorage: armazenamento chave/valor persistente no dispositivo</span>
+<span class="verde">npx expo install @react-native-async-storage/async-storage</span>
+
+<span class="cm"># React Navigation: navegação entre telas (stack navigator)</span>
+<span class="verde">npx expo install @react-navigation/native @react-navigation/native-stack</span>
+<span class="verde">npx expo install react-native-screens react-native-safe-area-context</span></pre></div>
+
+    <table>
+      <tr><th>Biblioteca</th><th>Para que serve no projeto</th></tr>
+      <tr><td><code>axios</code></td><td>Fazer chamadas HTTP para a API Spring Boot com headers de autenticação</td></tr>
+      <tr><td><code>@react-native-async-storage/async-storage</code></td><td>Salvar e recuperar o token JWT no armazenamento local do dispositivo</td></tr>
+      <tr><td><code>@react-navigation/native</code></td><td>Navegar entre telas (Login → Home) com base no estado de autenticação</td></tr>
+      <tr><td><code>native-stack</code></td><td>Pilha de navegação que empilha/desempilha telas como um histórico</td></tr>
+    </table>
+
+    <div class="box box-dica">
+      <strong>💡 Expo vs React Native CLI</strong>
+      Esta apostila usa <strong>Expo</strong>. Se você usa React Native CLI puro, substitua
+      <code>npx expo install</code> por <code>npm install</code> e execute
+      <code>npx pod-install</code> no iOS após instalar o AsyncStorage.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 10 ═════════════════════════════════ -->
+  <section id="s10">
+    <div class="section-title">
+      <div class="section-num">10</div>
+      <h2>Serviço de Autenticação</h2>
+    </div>
+
+    <p>Crie o arquivo <code>src/services/authService.js</code> com todas as funções de comunicação com o backend. Centralizar aqui facilita a manutenção e evita repetição de código nas telas.</p>
+
+    <div class="diagrama"><pre><span class="kw">import</span> axios <span class="kw">from</span> <span class="str">'axios'</span>;
+<span class="kw">import</span> AsyncStorage <span class="kw">from</span> <span class="str">'@react-native-async-storage/async-storage'</span>;
+
+<span class="cm">// URL base da sua API — ajuste conforme o ambiente</span>
+<span class="cm">// Emulador Android: use 10.0.2.2 (não localhost)</span>
+<span class="cm">// Dispositivo físico: use o IP local da sua máquina</span>
+<span class="kw">const</span> API_URL = <span class="str">'http://10.0.2.2:8080/api'</span>;  <span class="cm">// emulador Android</span>
+<span class="cm">// const API_URL = 'http://192.168.1.10:8080/api'; // dispositivo físico</span>
+
+<span class="cm">// ── Faz login e salva o token ──────────────────────────</span>
+<span class="kw">export async function</span> <span class="fn">login</span>(email, senha) {
+  <span class="kw">const</span> response = <span class="kw">await</span> axios.<span class="fn">post</span>(`${API_URL}/auth/login`, { email, senha });
+  <span class="kw">const</span> { token } = response.data;
+
+  <span class="cm">// Salva o token no AsyncStorage (persiste entre sessões)</span>
+  <span class="kw">await</span> AsyncStorage.<span class="fn">setItem</span>(<span class="str">'@token'</span>, token);
+  <span class="kw">await</span> AsyncStorage.<span class="fn">setItem</span>(<span class="str">'@email'</span>, email);
+
+  <span class="kw">return</span> response.data;
+}
+
+<span class="cm">// ── Remove o token (logout local) ─────────────────────</span>
+<span class="kw">export async function</span> <span class="fn">logout</span>() {
+  <span class="kw">await</span> AsyncStorage.<span class="fn">removeItem</span>(<span class="str">'@token'</span>);
+  <span class="kw">await</span> AsyncStorage.<span class="fn">removeItem</span>(<span class="str">'@email'</span>);
+}
+
+<span class="cm">// ── Retorna o token salvo (ou null) ───────────────────</span>
+<span class="kw">export async function</span> <span class="fn">getToken</span>() {
+  <span class="kw">return</span> AsyncStorage.<span class="fn">getItem</span>(<span class="str">'@token'</span>);
+}
+
+<span class="cm">// ── Cria instância Axios com o token no header ─────────</span>
+<span class="kw">export async function</span> <span class="fn">apiAutenticada</span>() {
+  <span class="kw">const</span> token = <span class="kw">await</span> <span class="fn">getToken</span>();
+  <span class="kw">return</span> axios.<span class="fn">create</span>({
+    baseURL: API_URL,
+    headers: {
+      <span class="str">'Authorization'</span>: `Bearer ${token}`,
+      <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>
+    }
+  });
+}</pre></div>
+
+    <div class="box box-erro">
+      <strong>🚨 Atenção: localhost não funciona no emulador Android</strong>
+      Quando você usa o emulador Android e coloca <code>localhost</code> na URL,
+      ele aponta para o próprio emulador (que não tem servidor rodando).
+      Use <code>10.0.2.2</code> para acessar a máquina host onde o Spring Boot está rodando.
+      No emulador iOS, <code>localhost</code> funciona normalmente.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 11 ═════════════════════════════════ -->
+  <section id="s11">
+    <div class="section-title">
+      <div class="section-num">11</div>
+      <h2>AuthContext e Navegação</h2>
+    </div>
+
+    <p>O <code>AuthContext</code> é um contexto React que guarda o estado de autenticação e o distribui para todas as telas. Ele também decide qual pilha de navegação exibir: tela de login (não autenticado) ou tela principal (autenticado).</p>
+
+    <p>Crie em <code>src/context/AuthContext.js</code>:</p>
+
+    <div class="diagrama"><pre><span class="kw">import</span> React, { createContext, useState, useEffect, useContext } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { login <span class="kw">as</span> loginService, logout <span class="kw">as</span> logoutService, getToken } <span class="kw">from</span> <span class="str">'../services/authService'</span>;
+
+<span class="kw">const</span> AuthContext = <span class="fn">createContext</span>();
+
+<span class="kw">export function</span> <span class="fn">AuthProvider</span>({ children }) {
+  <span class="kw">const</span> [token, setToken] = <span class="fn">useState</span>(<span class="kw">null</span>);
+  <span class="kw">const</span> [loading, setLoading] = <span class="fn">useState</span>(<span class="kw">true</span>);
+
+  <span class="cm">// Ao iniciar o app, verifica se há token salvo</span>
+  <span class="fn">useEffect</span>(() => {
+    <span class="fn">getToken</span>().<span class="fn">then</span>(t => {
+      setToken(t);
+      <span class="fn">setLoading</span>(<span class="kw">false</span>);
+    });
+  }, []);
+
+  <span class="kw">async function</span> <span class="fn">handleLogin</span>(email, senha) {
+    <span class="kw">const</span> data = <span class="kw">await</span> <span class="fn">loginService</span>(email, senha);
+    <span class="fn">setToken</span>(data.token);  <span class="cm">// atualiza o estado global</span>
+  }
+
+  <span class="kw">async function</span> <span class="fn">handleLogout</span>() {
+    <span class="kw">await</span> <span class="fn">logoutService</span>();
+    <span class="fn">setToken</span>(<span class="kw">null</span>);
+  }
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;AuthContext.Provider</span> <span class="at">value</span>=<span class="str">{{ token, loading, handleLogin, handleLogout }}</span><span class="tg">&gt;</span>
+      {children}
+    <span class="tg">&lt;/AuthContext.Provider&gt;</span>
+  );
+}
+
+<span class="cm">// Hook personalizado para usar o contexto nas telas</span>
+<span class="kw">export function</span> <span class="fn">useAuth</span>() {
+  <span class="kw">return</span> <span class="fn">useContext</span>(AuthContext);
+}</pre></div>
+
+    <p>Agora configure o <code>App.js</code> para usar o AuthContext e alternar entre as stacks:</p>
+
+    <div class="diagrama"><pre><span class="kw">import</span> { NavigationContainer } <span class="kw">from</span> <span class="str">'@react-navigation/native'</span>;
+<span class="kw">import</span> { createNativeStackNavigator } <span class="kw">from</span> <span class="str">'@react-navigation/native-stack'</span>;
+<span class="kw">import</span> { AuthProvider, useAuth } <span class="kw">from</span> <span class="str">'./src/context/AuthContext'</span>;
+<span class="kw">import</span> LoginScreen <span class="kw">from</span> <span class="str">'./src/screens/LoginScreen'</span>;
+<span class="kw">import</span> HomeScreen <span class="kw">from</span> <span class="str">'./src/screens/HomeScreen'</span>;
+
+<span class="kw">const</span> Stack = <span class="fn">createNativeStackNavigator</span>();
+
+<span class="kw">function</span> <span class="fn">RootNavigator</span>() {
+  <span class="kw">const</span> { token, loading } = <span class="fn">useAuth</span>();
+
+  <span class="kw">if</span> (loading) <span class="kw">return null</span>;  <span class="cm">// aguarda verificar AsyncStorage</span>
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;Stack.Navigator</span> <span class="at">screenOptions</span>=<span class="str">{{ headerShown: false }}</span><span class="tg">&gt;</span>
+      {token ? (
+        <span class="tg">&lt;Stack.Screen</span> <span class="at">name</span>=<span class="str">"Home"</span> <span class="at">component</span>=<span class="str">{HomeScreen}</span> <span class="tg">/&gt;</span>
+      ) : (
+        <span class="tg">&lt;Stack.Screen</span> <span class="at">name</span>=<span class="str">"Login"</span> <span class="at">component</span>=<span class="str">{LoginScreen}</span> <span class="tg">/&gt;</span>
+      )}
+    <span class="tg">&lt;/Stack.Navigator&gt;</span>
+  );
+}
+
+<span class="kw">export default function</span> <span class="fn">App</span>() {
+  <span class="kw">return</span> (
+    <span class="tg">&lt;AuthProvider&gt;</span>
+      <span class="tg">&lt;NavigationContainer&gt;</span>
+        <span class="tg">&lt;RootNavigator /&gt;</span>
+      <span class="tg">&lt;/NavigationContainer&gt;</span>
+    <span class="tg">&lt;/AuthProvider&gt;</span>
+  );
+}</pre></div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 12 ═════════════════════════════════ -->
+  <section id="s12">
+    <div class="section-title">
+      <div class="section-num">12</div>
+      <h2>Telas Login e Home</h2>
+    </div>
+
+    <h3>LoginScreen.js</h3>
+
+    <div class="diagrama"><pre><span class="kw">import</span> React, { useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { View, Text, TextInput, TouchableOpacity,
+         StyleSheet, Alert, ActivityIndicator } <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { useAuth } <span class="kw">from</span> <span class="str">'../context/AuthContext'</span>;
+
+<span class="kw">export default function</span> <span class="fn">LoginScreen</span>() {
+  <span class="kw">const</span> [email, setEmail] = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [senha, setSenha] = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [carregando, setCarregando] = <span class="fn">useState</span>(<span class="kw">false</span>);
+  <span class="kw">const</span> { handleLogin } = <span class="fn">useAuth</span>();
+
+  <span class="kw">async function</span> <span class="fn">fazerLogin</span>() {
+    <span class="kw">if</span> (!email || !senha) {
+      <span class="fn">Alert</span>.<span class="fn">alert</span>(<span class="str">'Atenção'</span>, <span class="str">'Preencha e-mail e senha'</span>);
+      <span class="kw">return</span>;
+    }
+    <span class="fn">setCarregando</span>(<span class="kw">true</span>);
+    <span class="kw">try</span> {
+      <span class="kw">await</span> <span class="fn">handleLogin</span>(email, senha);
+      <span class="cm">// Navegação automática — o AuthContext atualiza o token</span>
+      <span class="cm">// e o RootNavigator troca para a HomeScreen</span>
+    } <span class="kw">catch</span> (error) {
+      <span class="kw">const</span> msg = error?.response?.data?.erro || <span class="str">'Erro ao conectar com o servidor'</span>;
+      <span class="fn">Alert</span>.<span class="fn">alert</span>(<span class="str">'Erro'</span>, msg);
+    } <span class="kw">finally</span> {
+      <span class="fn">setCarregando</span>(<span class="kw">false</span>);
+    }
+  }
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{styles.container}</span><span class="tg">&gt;</span>
+      <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.titulo}</span><span class="tg">&gt;</span>Entrar<span class="tg">&lt;/Text&gt;</span>
+
+      <span class="tg">&lt;TextInput</span>
+        <span class="at">style</span>=<span class="str">{styles.input}</span>
+        <span class="at">placeholder</span>=<span class="str">"E-mail"</span>
+        <span class="at">autoCapitalize</span>=<span class="str">"none"</span>
+        <span class="at">keyboardType</span>=<span class="str">"email-address"</span>
+        <span class="at">value</span>=<span class="str">{email}</span>
+        <span class="at">onChangeText</span>=<span class="str">{setEmail}</span>
+      <span class="tg">/&gt;</span>
+      <span class="tg">&lt;TextInput</span>
+        <span class="at">style</span>=<span class="str">{styles.input}</span>
+        <span class="at">placeholder</span>=<span class="str">"Senha"</span>
+        <span class="at">secureTextEntry</span>
+        <span class="at">value</span>=<span class="str">{senha}</span>
+        <span class="at">onChangeText</span>=<span class="str">{setSenha}</span>
+      <span class="tg">/&gt;</span>
+
+      <span class="tg">&lt;TouchableOpacity</span> <span class="at">style</span>=<span class="str">{styles.botao}</span> <span class="at">onPress</span>=<span class="str">{fazerLogin}</span>
+                        <span class="at">disabled</span>=<span class="str">{carregando}</span><span class="tg">&gt;</span>
+        {carregando
+          ? <span class="tg">&lt;ActivityIndicator</span> <span class="at">color</span>=<span class="str">"#fff"</span> <span class="tg">/&gt;</span>
+          : <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.botaoTexto}</span><span class="tg">&gt;</span>Entrar<span class="tg">&lt;/Text&gt;</span>}
+      <span class="tg">&lt;/TouchableOpacity&gt;</span>
+    <span class="tg">&lt;/View&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container: { flex: <span class="nm">1</span>, justifyContent: <span class="str">'center'</span>,
+               padding: <span class="nm">24</span>, backgroundColor: <span class="str">'#f0f7ff'</span> },
+  titulo:    { fontSize: <span class="nm">28</span>, fontWeight: <span class="str">'700'</span>, marginBottom: <span class="nm">24</span>,
+               color: <span class="str">'#0c2d54'</span> },
+  input:     { backgroundColor: <span class="str">'#fff'</span>, borderWidth: <span class="nm">1.5</span>,
+               borderColor: <span class="str">'#bbdefb'</span>, borderRadius: <span class="nm">8</span>,
+               padding: <span class="nm">12</span>, marginBottom: <span class="nm">14</span>, fontSize: <span class="nm">15</span> },
+  botao:     { backgroundColor: <span class="str">'#1565c0'</span>, padding: <span class="nm">14</span>,
+               borderRadius: <span class="nm">8</span>, alignItems: <span class="str">'center'</span> },
+  botaoTexto:{ color: <span class="str">'#fff'</span>, fontSize: <span class="nm">16</span>, fontWeight: <span class="str">'700'</span> },
+});</pre></div>
+
+    <h3>HomeScreen.js</h3>
+
+    <div class="diagrama"><pre><span class="kw">import</span> React, { useEffect, useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { View, Text, TouchableOpacity, StyleSheet, Alert } <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { useAuth } <span class="kw">from</span> <span class="str">'../context/AuthContext'</span>;
+<span class="kw">import</span> { apiAutenticada } <span class="kw">from</span> <span class="str">'../services/authService'</span>;
+
+<span class="kw">export default function</span> <span class="fn">HomeScreen</span>() {
+  <span class="kw">const</span> { handleLogout } = <span class="fn">useAuth</span>();
+  <span class="kw">const</span> [dados, setDados] = <span class="fn">useState</span>(<span class="kw">null</span>);
+
+  <span class="fn">useEffect</span>(() => {
+    <span class="cm">// Busca dados protegidos ao abrir a tela</span>
+    <span class="fn">buscarDados</span>();
+  }, []);
+
+  <span class="kw">async function</span> <span class="fn">buscarDados</span>() {
+    <span class="kw">try</span> {
+      <span class="kw">const</span> api = <span class="kw">await</span> <span class="fn">apiAutenticada</span>();
+      <span class="kw">const</span> res = <span class="kw">await</span> api.<span class="fn">get</span>(<span class="str">'/home'</span>);
+      <span class="fn">setDados</span>(res.data);
+    } <span class="kw">catch</span> (e) {
+      <span class="fn">Alert</span>.<span class="fn">alert</span>(<span class="str">'Sessão expirada'</span>, <span class="str">'Faça login novamente'</span>);
+      <span class="fn">handleLogout</span>();
+    }
+  }
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{styles.container}</span><span class="tg">&gt;</span>
+      <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.titulo}</span><span class="tg">&gt;</span>
+        {dados ? `Bem-vindo, ${dados.email}!` : <span class="str">'Carregando...'</span>}
+      <span class="tg">&lt;/Text&gt;</span>
+      <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.subtitulo}</span><span class="tg">&gt;</span>
+        {dados?.mensagem}
+      <span class="tg">&lt;/Text&gt;</span>
+
+      <span class="tg">&lt;TouchableOpacity</span> <span class="at">style</span>=<span class="str">{styles.botaoSair}</span> <span class="at">onPress</span>=<span class="str">{handleLogout}</span><span class="tg">&gt;</span>
+        <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.botaoTexto}</span><span class="tg">&gt;</span>Sair<span class="tg">&lt;/Text&gt;</span>
+      <span class="tg">&lt;/TouchableOpacity&gt;</span>
+    <span class="tg">&lt;/View&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:  { flex: <span class="nm">1</span>, justifyContent: <span class="str">'center'</span>,
+                alignItems: <span class="str">'center'</span>, padding: <span class="nm">24</span>,
+                backgroundColor: <span class="str">'#f0f7ff'</span> },
+  titulo:     { fontSize: <span class="nm">22</span>, fontWeight: <span class="str">'700'</span>,
+                color: <span class="str">'#0c2d54'</span>, marginBottom: <span class="nm">8</span> },
+  subtitulo:  { fontSize: <span class="nm">16</span>, color: <span class="str">'#555'</span>, marginBottom: <span class="nm">32</span> },
+  botaoSair:  { backgroundColor: <span class="str">'#e53935'</span>, padding: <span class="nm">12</span>,
+                borderRadius: <span class="nm">8</span>, paddingHorizontal: <span class="nm">32</span> },
+  botaoTexto: { color: <span class="str">'#fff'</span>, fontWeight: <span class="str">'700'</span>, fontSize: <span class="nm">15</span> },
+});</pre></div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 13 ═════════════════════════════════ -->
+  <section id="s13">
+    <div class="section-title">
+      <div class="section-num">13</div>
+      <h2>Erros Comuns e Como Resolver</h2>
+    </div>
+
+    <p>Os problemas mais frequentes ao integrar React Native com Spring Security via JWT.</p>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 1</div>
+      <h4>Network Error / ECONNREFUSED no app</h4>
+      <p><strong>Causa:</strong> O app está tentando conectar em <code>localhost</code> no emulador Android, que não encontra o servidor.</p>
+      <p><strong>Solução:</strong> Use <code>10.0.2.2</code> no lugar de <code>localhost</code> para o emulador Android. Para dispositivo físico, use o IP local da sua máquina (ex: <code>192.168.1.10</code>). Verifique com <code>ipconfig</code> (Windows) ou <code>ifconfig</code> (Mac/Linux).</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 2</div>
+      <h4>CORS policy: No 'Access-Control-Allow-Origin'</h4>
+      <p><strong>Causa:</strong> O <code>CorsConfig</code> não foi criado ou o SecurityConfig está bloqueando antes do CORS ser aplicado.</p>
+      <p><strong>Solução:</strong> Verifique se a classe <code>CorsConfig</code> está com <code>@Configuration</code> e se o <code>SecurityConfig</code> não tem regras sobrepondo o CORS. Você também pode adicionar <code>.cors(Customizer.withDefaults())</code> no <code>SecurityFilterChain</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 3</div>
+      <h4>401 Unauthorized em todas as requisições (mesmo com token)</h4>
+      <p><strong>Causa:</strong> O <code>JwtAuthFilter</code> não está sendo executado, ou o header <code>Authorization</code> não está chegando ao servidor.</p>
+      <p><strong>Solução:</strong> Confirme que o Axios está enviando o header correto: <code>Authorization: Bearer eyJ...</code> (sem espaços extras). Adicione um <code>System.out.println</code> no início do <code>doFilterInternal</code> para confirmar que o filtro está sendo chamado.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 4</div>
+      <h4>io.jsonwebtoken.security.WeakKeyException</h4>
+      <p><strong>Causa:</strong> A chave definida em <code>jwt.secret</code> no <code>application.properties</code> é muito curta para o algoritmo HS256 (precisa de mínimo 256 bits = 32 bytes em Base64).</p>
+      <p><strong>Solução:</strong> Gere uma chave adequada com: <code>openssl rand -base64 32</code> e substitua o valor da propriedade <code>jwt.secret</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 5</div>
+      <h4>Token expirado — app fica preso na tela de erro</h4>
+      <p><strong>Causa:</strong> O JWT expirou (padrão 24h) e o app continua tentando usar o token salvo no AsyncStorage sem verificar se ainda é válido.</p>
+      <p><strong>Solução:</strong> Trate o erro 401 na HomeScreen chamando <code>handleLogout()</code>, que limpa o AsyncStorage e redireciona para o login automaticamente (como já está implementado no exemplo da Seção 12).</p>
+    </div>
+
+    <hr class="divisor"/>
+
+    <div class="box box-info">
+      <strong>✅ Checklist de validação — backend pronto?</strong>
+      <ul>
+        <li>POST <code>/api/auth/login</code> retorna <code>{"token": "eyJ..."}</code> com credenciais válidas</li>
+        <li>POST <code>/api/auth/login</code> retorna 401 com credenciais inválidas</li>
+        <li>GET <code>/api/home</code> sem header retorna 403</li>
+        <li>GET <code>/api/home</code> com <code>Authorization: Bearer &lt;token&gt;</code> retorna 200</li>
+        <li>Header <code>Access-Control-Allow-Origin</code> presente nas respostas</li>
+      </ul>
+    </div>
+
+    <div class="box box-info">
+      <strong>✅ Checklist de validação — frontend pronto?</strong>
+      <ul>
+        <li>App abre na tela de Login quando não há token salvo</li>
+        <li>Login com credenciais corretas salva o token e vai para Home</li>
+        <li>Login com credenciais erradas exibe alerta de erro</li>
+        <li>Fechar e reabrir o app mantém o usuário logado (AsyncStorage)</li>
+        <li>Botão Sair remove o token e volta para o Login</li>
+      </ul>
+    </div>
+
+    <hr class="divisor"/>
+
+    <div class="box box-dica">
+      <strong>📁 Estrutura final de arquivos</strong>
+      <ul>
+        <li><strong>Backend</strong> — <code>security/JwtUtil.java</code> · <code>security/JwtAuthFilter.java</code> · <code>config/CorsConfig.java</code> · <code>config/SecurityConfig.java</code> · <code>controller/AuthController.java</code></li>
+        <li><strong>Frontend</strong> — <code>src/services/authService.js</code> · <code>src/context/AuthContext.js</code> · <code>src/screens/LoginScreen.js</code> · <code>src/screens/HomeScreen.js</code> · <code>App.js</code></li>
+      </ul>
+    </div>
+
+    <div class="rodape">
+      <p>Apostila — React Native + Spring Security (JWT) &nbsp;|&nbsp; Integração Mobile + API REST</p>
+      <p>Material didático para fins acadêmicos — ADS / Programação Web 1</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const sections = document.querySelectorAll('section[id]');
+  const links    = document.querySelectorAll('.sidebar nav a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('ativo'));
+        const ativo = document.querySelector(`.sidebar nav a[href="#${entry.target.id}"]`);
+        if (ativo) ativo.classList.add('ativo');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+<script>
+  const themeToggle = document.getElementById('themeToggle');
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeToggle.textContent = dark ? '☀️' : '🌙';
+    themeToggle.title = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+    document.documentElement.style.background = '';
+  }
+  applyTheme(localStorage.getItem('theme') === 'dark');
+  themeToggle.addEventListener('click', () => {
+    const isDark = document.body.classList.contains('dark');
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    applyTheme(!isDark);
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Apostila — API REST com Spring Boot: SistemaVollMed</title>
+<style>
+  :root {
+    --vm-escuro:   #7f1d1d;
+    --vm-medio:    #b91c1c;
+    --vm-claro:    #ef4444;
+    --vm-suave:    #fff1f1;
+    --verde:       #1e8449;
+    --amarelo:     #d4ac0d;
+    --azul:        #1d4ed8;
+    --roxo:        #6c3483;
+    --laranja:     #ca6f1e;
+    --cinza-bg:    #fdf7f7;
+    --cinza-borda: #f0d5d5;
+    --texto:       #2a0a0a;
+    --sidebar-w:   280px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: var(--texto);
+    background: var(--cinza-bg);
+    line-height: 1.7;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: var(--sidebar-w);
+    height: 100vh;
+    background: linear-gradient(180deg, #1c0505 0%, #7f1d1d 50%, #b91c1c 100%);
+    overflow-y: auto;
+    z-index: 100;
+  }
+  .sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  .sidebar-header h1 { color:#fff; font-size:15px; font-weight:700; line-height:1.4; }
+  .sidebar-header p  { color: #fda4af; font-size:12px; margin-top:4px; }
+  .sidebar nav { padding: 12px 0 40px; }
+  .nav-group-title {
+    color: rgba(255,255,255,.4);
+    font-size:10px; font-weight:700; letter-spacing:1.5px;
+    text-transform:uppercase;
+    padding: 16px 20px 4px;
+  }
+  .sidebar nav a {
+    display:block; color:rgba(255,255,255,.75);
+    text-decoration:none; font-size:13px;
+    padding: 7px 20px;
+    border-left: 3px solid transparent;
+    transition: all .2s;
+  }
+  .sidebar nav a:hover, .sidebar nav a.ativo {
+    color:#fff;
+    background: rgba(248,113,113,.2);
+    border-left-color: #fda4af;
+  }
+  .sidebar nav a .num {
+    display:inline-block;
+    background: rgba(248,113,113,.25); color:#fda4af;
+    font-size:10px; font-weight:700;
+    width:20px; height:20px; line-height:20px;
+    text-align:center; border-radius:4px; margin-right:8px;
+  }
+  .sidebar::-webkit-scrollbar { width:4px; }
+  .sidebar::-webkit-scrollbar-track { background:transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:2px; }
+
+  /* ── Conteúdo ── */
+  .content { margin-left: var(--sidebar-w); padding: 0 0 80px; }
+
+  .hero {
+    background: linear-gradient(135deg, #1c0505 0%, #7f1d1d 30%, #dc2626 70%, #ef4444 100%);
+    color:#fff; padding: 60px 60px 50px;
+  }
+  .hero h1 { font-size:32px; font-weight:800; margin-bottom:10px; }
+  .hero p   { font-size:16px; opacity:.85; max-width:640px; }
+  .badges   { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
+  .badge {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    color:#fff; padding:4px 12px; border-radius:20px;
+    font-size:12px; font-weight:600;
+  }
+
+  section { max-width:900px; margin:0 auto; padding:50px 60px 10px; }
+  section:first-of-type { padding-top:40px; }
+
+  .section-title {
+    display:flex; align-items:center; gap:14px;
+    margin-bottom:24px; padding-bottom:14px;
+    border-bottom: 2px solid var(--cinza-borda);
+  }
+  .section-num {
+    background: linear-gradient(135deg, #7f1d1d, #dc2626, #f87171); color:#fff;
+    font-size:13px; font-weight:800;
+    min-width:36px; height:36px;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:8px;
+  }
+  .section-title h2 { font-size:22px; color: var(--vm-escuro); }
+
+  h3 {
+    font-size:16px; color: var(--vm-medio);
+    margin:28px 0 10px;
+    padding-left:12px;
+    border-left:3px solid #f87171;
+  }
+
+  p { margin-bottom:14px; font-size:15px; }
+
+  /* ── Caixas informativas ── */
+  .box { border-radius:8px; padding:16px 20px; margin:20px 0; font-size:14px; }
+  .box-dica    { background:#fff5f5; border-left:4px solid var(--vm-claro); }
+  .box-aviso   { background:#fef9e7; border-left:4px solid var(--amarelo); }
+  .box-info    { background:#eafaf1; border-left:4px solid var(--verde); }
+  .box-erro    { background:#fff0f0; border-left:4px solid var(--vm-medio); }
+  .box-azul    { background:#eef2ff; border-left:4px solid var(--azul); }
+  .box-roxo    { background:#f3eafc; border-left:4px solid var(--roxo); }
+  .box strong  { font-weight:700; display:block; margin-bottom:4px; }
+  .box ul, .box ol { padding-left:18px; margin-top:6px; line-height:2; }
+
+  /* ── Diagrama / código dark ── */
+  .diagrama {
+    background:#1e0a0a; color:#a9b7c6;
+    font-family:'Courier New', monospace; font-size:13px;
+    padding:24px; border-radius:8px; margin:20px 0;
+    line-height:1.8; overflow-x:auto;
+  }
+  .diagrama pre { white-space: pre; }
+  .diagrama .dest   { color:#fca5a5; font-weight:700; }
+  .diagrama .verde  { color:#6dbf67; }
+  .diagrama .amarelo{ color:#ffd700; }
+  .diagrama .roxo   { color:#c792ea; }
+  .diagrama .laranja{ color:#f78c6c; }
+  .diagrama .kw     { color:#c084fc; }
+  .diagrama .fn     { color:#60a5fa; }
+  .diagrama .str    { color:#86efac; }
+  .diagrama .cm     { color:#4a6080; font-style:italic; }
+  .diagrama .an     { color:#34d399; }
+  .diagrama .nm     { color:#fb923c; }
+  .diagrama .pp     { color:#94a3b8; }
+  .diagrama .tg     { color:#f472b6; }
+  .diagrama .at     { color:#fbbf24; }
+
+  /* ── Tabela ── */
+  table { width:100%; border-collapse:collapse; margin:20px 0; font-size:14px; }
+  th    { background: linear-gradient(90deg, #1c0505, #7f1d1d, #b91c1c); color:#fff; padding:10px 14px; text-align:left; font-weight:600; }
+  td    { padding:9px 14px; border-bottom:1px solid var(--cinza-borda); }
+  tr:nth-child(even) td { background: var(--vm-suave); }
+
+  code:not([class]) {
+    background:#ffeaea; color:#7f1d1d;
+    padding:2px 6px; border-radius:4px;
+    font-size:13px; font-family:'Courier New', monospace;
+    border: 1px solid #fecaca;
+  }
+
+  hr.divisor { border:none; border-top:1px solid var(--cinza-borda); margin:40px 0; }
+
+  /* ── Cards de passos ── */
+  .cards-etapas {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr));
+    gap:14px; margin:24px 0;
+  }
+  .card-etapa {
+    background:#fff; border:1.5px solid var(--cinza-borda);
+    border-radius:10px; padding:18px 16px;
+    border-top:4px solid var(--vm-claro);
+  }
+  .card-etapa .num { font-size:11px; font-weight:700; color:var(--vm-medio); text-transform:uppercase; letter-spacing:.08em; }
+  .card-etapa h4   { font-size:15px; font-weight:700; color:var(--vm-escuro); margin:4px 0 8px; }
+  .card-etapa p    { font-size:13px; color:#555; margin:0; line-height:1.55; }
+
+  .card-etapa.c1 { border-top-color:#ef4444; } .card-etapa.c1 .num { color:#dc2626; }
+  .card-etapa.c2 { border-top-color:#f87171; } .card-etapa.c2 .num { color:#ef4444; }
+  .card-etapa.c3 { border-top-color:#dc2626; } .card-etapa.c3 .num { color:#b91c1c; }
+  .card-etapa.c4 { border-top-color:#b91c1c; } .card-etapa.c4 .num { color:#7f1d1d; }
+  .card-etapa.c5 { border-top-color:#fca5a5; } .card-etapa.c5 .num { color:#ef4444; }
+
+  /* ── Processo / timeline ── */
+  .processo {
+    display:flex; flex-direction:column; gap:0; margin:24px 0;
+    position:relative;
+  }
+  .processo::before {
+    content:''; position:absolute;
+    left:22px; top:28px; bottom:28px; width:2px;
+    background: var(--cinza-borda);
+  }
+  .processo-item {
+    display:flex; gap:20px; align-items:flex-start; padding:12px 0;
+    position:relative;
+  }
+  .processo-num {
+    width:44px; height:44px; flex-shrink:0;
+    background: linear-gradient(135deg, #7f1d1d, #dc2626, #f87171); color:#fff;
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:15px; font-weight:800; z-index:1;
+  }
+  .processo-body { flex:1; }
+  .processo-body h4 { font-size:15px; font-weight:700; color:var(--vm-escuro); margin-bottom:4px; }
+  .processo-body p  { font-size:14px; margin:0; color:#555; }
+
+  /* ── Comparativo ── */
+  .comparativo {
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0;
+  }
+  .comp-card {
+    background:#fff; border:1.5px solid var(--cinza-borda);
+    border-radius:10px; padding:18px;
+  }
+  .comp-card h4 {
+    font-size:14px; font-weight:700; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .comp-card ul { padding-left:16px; font-size:13.5px; line-height:2; color:#444; }
+
+  /* ── Tags inline ── */
+  .tag-verde  { background:#eafaf1; color:var(--verde);   border:1px solid #a9dfbf; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-vm     { background:#fff1f1; color:var(--vm);      border:1px solid #fca5a5; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-azul   { background:#eef2ff; color:var(--azul);    border:1px solid #bfdbfe; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-roxo   { background:#f3eafc; color:var(--roxo);    border:1px solid #d7bde2; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-laranja{ background:#fff7ed; color:var(--laranja);  border:1px solid #fed7aa; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+
+  /* ── Exemplo / card destacado ── */
+  .exemplo-real {
+    background:#fff; border:1.5px solid var(--cinza-borda);
+    border-radius:10px; padding:20px 22px; margin:20px 0;
+  }
+  .exemplo-real .label {
+    font-size:11px; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--vm-claro); margin-bottom:8px;
+  }
+  .exemplo-real h4 { font-size:16px; font-weight:700; color:var(--vm-escuro); margin-bottom:10px; }
+  .exemplo-real p  { font-size:14px; margin-bottom:10px; color:#444; }
+  .exemplo-real p:last-child { margin-bottom:0; }
+
+  /* ── Estrutura de pastas ── */
+  .tree {
+    background:#0d1b2e; color:#a9b7c6;
+    font-family:'Courier New', monospace; font-size:13px;
+    padding:22px 26px; border-radius:8px; margin:20px 0;
+    line-height:2;
+  }
+  .tree .dir  { color:#60a5fa; font-weight:700; }
+  .tree .file { color:#86efac; }
+  .tree .ann  { color:#4a6080; font-style:italic; }
+
+  /* ── Rodapé ── */
+  .rodape { text-align:center; margin-top:50px; color:#888; font-size:13px; }
+  .rodape p { margin-bottom:4px; }
+
+  @media (max-width:768px) {
+    .sidebar { display:none; }
+    .content { margin-left:0; }
+    section { padding:30px 24px 10px; }
+    .hero { padding:40px 24px 30px; }
+    .comparativo { grid-template-columns:1fr; }
+    .cards-etapas { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:480px) {
+    .cards-etapas { grid-template-columns:1fr; }
+  }
+</style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    .apostila-topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 300;
+      height: 60px;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .topbar-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      background: #fff1f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s, color .15s, border-color .15s;
+      white-space: nowrap;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .topbar-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      flex: 1;
+      text-align: center;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .theme-toggle {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #fdf2f2;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, border-color .15s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .theme-toggle:hover { background: #fff1f2; border-color: #fecaca; }
+    .sidebar { top: 60px !important; height: calc(100vh - 60px) !important; }
+    .content  { padding-top: 60px; }
+    body.dark {
+      --cinza-bg:    #111010;
+      --vm-suave:    #1c1919;
+      --cinza-borda: #3a2e2e;
+      --texto:       #f2e8e8;
+    }
+    body.dark { background: #111010 !important; color: #f2e8e8; }
+    body.dark .apostila-topbar { background: rgba(17,16,16,.96); border-bottom-color: #3a2e2e; }
+    body.dark .topbar-back { color: #fca5a5; background: #1c1919; border-color: #3a2e2e; }
+    body.dark .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    body.dark .topbar-title { color: #fca5a5; }
+    body.dark .theme-toggle { background: #1c1919; border-color: #3a2e2e; }
+    body.dark .box-dica  { background: #1a1515; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-aviso { background: #1a1811; border-left-color: #f59e0b; color: #f2e8e8; }
+    body.dark .box-info  { background: #111a13; border-left-color: #22c55e; color: #f2e8e8; }
+    body.dark .box-erro  { background: #1c1213; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-azul  { background: #111520; border-left-color: #60a5fa; color: #f2e8e8; }
+    body.dark .box-roxo  { background: #15111e; border-left-color: #a78bfa; color: #f2e8e8; }
+    body.dark td { border-color: #3a2e2e !important; color: #f2e8e8; }
+    body.dark tr:nth-child(even) td { background: #1c1919; }
+    body.dark .card-etapa, body.dark .comp-card, body.dark .exemplo-real {
+      background: #1c1919; border-color: #3a2e2e; color: #f2e8e8;
+    }
+    body.dark .card-etapa p, body.dark .comp-card ul { color: #c9a8a8; }
+    body.dark .card-etapa h4, body.dark .processo-body h4 { color: #f2e8e8; }
+    body.dark .processo-body p { color: #c9a8a8; }
+    body.dark .section-title h2 { color: #fca5a5; }
+    body.dark h3 { color: #f87171; }
+    body.dark p, body.dark li { color: #f2e8e8; }
+    body.dark code:not([class]) { background: #1c1919; color: #f87171; border-color: #3a2e2e; }
+  </style>
+  <script>if(localStorage.getItem('theme')==='dark')document.documentElement.style.background='#111010';</script>
+</head>
+<body>
+<script>if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark');</script>
+
+<header class="apostila-topbar">
+  <a class="topbar-back" href="../index.html">← Início</a>
+  <span class="topbar-title">API REST com Spring Boot · SistemaVollMed</span>
+  <button class="theme-toggle" id="themeToggle" title="Alternar modo claro/escuro">🌙</button>
+</header>
+
+<!-- ══════════════ SIDEBAR ══════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>API REST com<br>Spring Boot</h1>
+    <p>SistemaVollMed · Java 17 · ADS</p>
+  </div>
+  <nav>
+    <div class="nav-group-title">Fundamentos</div>
+    <a href="#s1"><span class="num">1</span> O que é o projeto?</a>
+    <a href="#s2"><span class="num">2</span> Configurando o pom.xml</a>
+    <a href="#s3"><span class="num">3</span> Classe Principal</a>
+    <a href="#s4"><span class="num">4</span> Primeiro Controller</a>
+
+    <div class="nav-group-title">Entidades e DTOs</div>
+    <a href="#s5"><span class="num">5</span> Entidade Médico + Lombok</a>
+    <a href="#s6"><span class="num">6</span> DTO com Records</a>
+    <a href="#s7"><span class="num">7</span> Bean Validation</a>
+    <a href="#s8"><span class="num">8</span> Repository</a>
+
+    <div class="nav-group-title">CRUD Completo</div>
+    <a href="#s9"><span class="num">9</span> MedicoController (CRUD)</a>
+    <a href="#s10"><span class="num">10</span> Stream API + Listagem</a>
+    <a href="#s11"><span class="num">11</span> Atualizacao Parcial</a>
+    <a href="#s12"><span class="num">12</span> Endereco (@Embeddable)</a>
+    <a href="#s13"><span class="num">13</span> Exclusao Logica vs Fisica</a>
+
+    <div class="nav-group-title">Relacionamentos</div>
+    <a href="#s14"><span class="num">14</span> Entidade Paciente</a>
+    <a href="#s15"><span class="num">15</span> Entidade Consulta</a>
+    <a href="#s16"><span class="num">16</span> ConsultaController</a>
+
+    <div class="nav-group-title">Configuracao</div>
+    <a href="#s17"><span class="num">17</span> application.properties</a>
+    <a href="#s18"><span class="num">18</span> Erros Comuns</a>
+  </nav>
+</aside>
+
+<!-- ══════════════ CONTEÚDO ════════════════════════════════════════════ -->
+<main class="content">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>API REST — do Zero ao CRUD Completo</h1>
+    <p>Apostila completa para construir uma API RESTful com Spring Boot usando o projeto
+      <strong>SistemaVollMed</strong> como base real de aprendizado.
+      Médicos, pacientes, consultas, relacionamentos e paginação — passo a passo.</p>
+    <div class="badges">
+      <span class="badge">Spring Boot 4.0.5</span>
+      <span class="badge">Java 17</span>
+      <span class="badge">Spring Data JPA</span>
+      <span class="badge">H2 Database</span>
+      <span class="badge">Lombok</span>
+      <span class="badge">Bean Validation</span>
+      <span class="badge">Records</span>
+      <span class="badge">Stream API</span>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════ SEÇÃO 1 ══════════════════════════════════ -->
+  <section id="s1">
+    <div class="section-title">
+      <div class="section-num">1</div>
+      <h2>O que é o projeto SistemaVollMed?</h2>
+    </div>
+
+    <p>O <strong>SistemaVollMed</strong> é uma API REST para gerenciamento de uma clínica médica. Ele permite cadastrar médicos, pacientes e agendar consultas entre eles, tudo através de requisições HTTP usando ferramentas como o <strong>Insomnia</strong> ou <strong>Postman</strong>.</p>
+
+    <h3>O que é uma API REST?</h3>
+
+    <p>Uma <strong>API</strong> (Application Programming Interface) é um conjunto de "portas de entrada" que outros sistemas podem usar para conversar com a sua aplicação. O estilo <strong>REST</strong> (Representational State Transfer) define regras de como essas portas devem funcionar: usando os verbos do protocolo HTTP (GET, POST, PUT, DELETE) e trocando dados no formato JSON.</p>
+
+    <div class="box box-dica">
+      <strong>Analogia do Garçom</strong>
+      Pense na API como um garçom de restaurante: você (o cliente / frontend) faz um pedido ao garçom, ele leva para a cozinha (o banco de dados), e traz o resultado de volta. Você nunca entra na cozinha diretamente. A API define o cardápio (endpoints) e as regras do pedido (formato JSON, verbos HTTP).
+    </div>
+
+    <h3>O que é CRUD?</h3>
+
+    <p>CRUD é o acrônimo das 4 operações fundamentais de qualquer sistema que persiste dados:</p>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">C — Create</div>
+        <h4>Criar</h4>
+        <p>Inserir um novo registro no banco. Verbo HTTP: <strong>POST</strong>. Ex: cadastrar um médico.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">R — Read</div>
+        <h4>Ler</h4>
+        <p>Consultar registros existentes. Verbo HTTP: <strong>GET</strong>. Ex: listar todos os médicos.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">U — Update</div>
+        <h4>Atualizar</h4>
+        <p>Modificar um registro existente. Verbo HTTP: <strong>PUT</strong>. Ex: alterar o telefone de um médico.</p>
+      </div>
+      <div class="card-etapa c4">
+        <div class="num">D — Delete</div>
+        <h4>Excluir</h4>
+        <p>Remover um registro. Verbo HTTP: <strong>DELETE</strong>. Ex: excluir um paciente cadastrado.</p>
+      </div>
+    </div>
+
+    <h3>O que o SistemaVollMed faz?</h3>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">Recurso 1</div>
+        <h4>Medicos</h4>
+        <p>Cadastrar, listar (com paginação), atualizar e excluir médicos com especialidade, CRM e endereço embutido.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">Recurso 2</div>
+        <h4>Pacientes</h4>
+        <p>Cadastrar, listar, atualizar e excluir pacientes com CPF e endereço. Segue o mesmo padrão do Médico.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">Recurso 3</div>
+        <h4>Consultas</h4>
+        <p>Agendar consultas vinculando um médico a um paciente com data, status e observação.</p>
+      </div>
+      <div class="card-etapa c4">
+        <div class="num">Recurso 4</div>
+        <h4>Paginacao</h4>
+        <p>Listagem paginada para não retornar milhares de registros de uma vez — parâmetros page, size, sort.</p>
+      </div>
+      <div class="card-etapa c5">
+        <div class="num">Recurso 5</div>
+        <h4>Validacao</h4>
+        <p>Bean Validation com @NotBlank, @Email, @Valid para garantir integridade dos dados de entrada.</p>
+      </div>
+      <div class="card-etapa c6">
+        <div class="num">Recurso 6</div>
+        <h4>Exclusao Logica</h4>
+        <p>Alternar o campo "ativo" em vez de deletar definitivamente — preserva histórico de consultas.</p>
+      </div>
+    </div>
+
+    <h3>Estrutura de pacotes do projeto</h3>
+
+    <div class="tree">
+src/main/java/com/github/app/
+├── <span class="dir">controller/</span>                        <span class="ann">← classes que recebem requisições HTTP</span>
+│   ├── <span class="file">OlaController.java</span>             <span class="ann">← primeiro endpoint hello world (GET /ola)</span>
+│   ├── <span class="file">MedicoController.java</span>          <span class="ann">← CRUD completo de médicos</span>
+│   ├── <span class="file">PacienteController.java</span>        <span class="ann">← CRUD completo de pacientes</span>
+│   └── <span class="file">ConsultaController.java</span>        <span class="ann">← agendamento de consultas</span>
+│
+├── <span class="dir">model/</span>
+│   ├── <span class="dir">medico/</span>                        <span class="ann">← tudo relacionado ao médico</span>
+│   │   ├── <span class="file">Medico.java</span>                <span class="ann">← @Entity: representa a tabela "medicos"</span>
+│   │   ├── <span class="file">MedicoRepository.java</span>      <span class="ann">← acesso ao banco (extends JpaRepository)</span>
+│   │   ├── <span class="file">Especialidade.java</span>         <span class="ann">← enum: ORTOPEDIA, CARDIOLOGIA etc.</span>
+│   │   ├── <span class="file">DadosCadastroMedico.java</span>   <span class="ann">← DTO de entrada do POST</span>
+│   │   ├── <span class="file">DadosListagemMedico.java</span>   <span class="ann">← DTO de saída do GET</span>
+│   │   └── <span class="file">DadosAtualizacaoMedico.java</span> <span class="ann">← DTO de entrada do PUT</span>
+│   │
+│   ├── <span class="dir">paciente/</span>                      <span class="ann">← mesma estrutura do médico</span>
+│   │   ├── <span class="file">Paciente.java</span>
+│   │   ├── <span class="file">PacienteRepository.java</span>
+│   │   ├── <span class="file">DadosCadastroPaciente.java</span>
+│   │   ├── <span class="file">DadosListagemPaciente.java</span>
+│   │   └── <span class="file">DadosAtualizacaoPaciente.java</span>
+│   │
+│   ├── <span class="dir">consulta/</span>                      <span class="ann">← entidade com relacionamentos @ManyToOne</span>
+│   │   ├── <span class="file">Consulta.java</span>              <span class="ann">← tem FK para medico e paciente</span>
+│   │   ├── <span class="file">ConsultaRepository.java</span>
+│   │   ├── <span class="file">Status.java</span>                <span class="ann">← enum: AGENDADA, CONFIRMADA etc.</span>
+│   │   └── <span class="file">DadosAgendamentoConsulta.java</span> <span class="ann">← DTO com medicoId e pacienteId</span>
+│   │
+│   └── <span class="dir">endereco/</span>                      <span class="ann">← classe @Embeddable reutilizada em Medico e Paciente</span>
+│       ├── <span class="file">Endereco.java</span>              <span class="ann">← campos embutidos na tabela pai (não é tabela própria)</span>
+│       └── <span class="file">DadosCadastroEndereco.java</span> <span class="ann">← DTO de endereço com validações</span>
+│
+└── <span class="file">AppApplication.java</span>                <span class="ann">← ponto de entrada: main() + @SpringBootApplication</span>
+
+src/main/resources/
+├── <span class="file">application.properties</span>             <span class="ann">← define qual perfil está ativo</span>
+└── <span class="file">application-test.properties</span>        <span class="ann">← configuração H2 para ambiente de teste</span>
+    </div>
+
+    <h3>Como as camadas se comunicam</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Cliente (Insomnia / Postman / Frontend)</h4>
+          <p>Envia uma requisição HTTP. Ex: <code>POST /medicos</code> com JSON no corpo. O cliente não sabe nada sobre banco de dados.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Controller (@RestController)</h4>
+          <p>Recebe a requisição. Valida o DTO recebido (se houver @Valid). Chama o Repository para persistir ou consultar dados. Retorna a resposta HTTP.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Repository (JpaRepository)</h4>
+          <p>Interface que o Spring Data JPA implementa automaticamente. Traduz chamadas Java (save, findAll) em SQL que vai para o banco.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Banco de Dados (H2 em memória)</h4>
+          <p>Executa o SQL gerado. Retorna os dados. No perfil de teste usamos H2 — em produção seria MySQL ou PostgreSQL.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="box box-info">
+      <strong>Resumo do fluxo</strong>
+      Cliente → (JSON) → Controller → (Entidade/DTO) → Repository → (SQL) → Banco de Dados → (resultado) → Repository → (Entidade) → Controller → (JSON) → Cliente
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 2 ══════════════════════════════════ -->
+  <section id="s2">
+    <div class="section-title">
+      <div class="section-num">2</div>
+      <h2>Configurando o pom.xml</h2>
+    </div>
+
+    <p>O <code>pom.xml</code> (Project Object Model) é o arquivo de configuração do <strong>Maven</strong> — a ferramenta de gerenciamento de dependências do projeto. Ele declara quais bibliotecas externas o projeto precisa, e o Maven as baixa automaticamente do repositório central (Maven Central).</p>
+
+    <p>O Spring Boot usa um conceito de <strong>parent</strong>: ao declarar <code>spring-boot-starter-parent</code> como pai, o projeto herda o gerenciamento de versões de centenas de dependências — você nunca precisa especificar versão manualmente para bibliotecas do ecossistema Spring.</p>
+
+    <div class="diagrama"><pre><span class="pp">&lt;!-- ════ PARENT ════════════════════════════════════════════════════ --&gt;</span>
+<span class="pp">&lt;!-- Define o Spring Boot como "pai" — ele gerencia todas as versões
+     das dependências filhas e configura o plugin de build --&gt;</span>
+<span class="tg">&lt;parent&gt;</span>
+  <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+  <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-parent<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;version&gt;</span><span class="nm">4.0.5</span><span class="tg">&lt;/version&gt;</span>   <span class="pp">&lt;!-- versão do Spring Boot --&gt;</span>
+  <span class="tg">&lt;relativePath/&gt;</span>              <span class="pp">&lt;!-- busca no repositório Maven Central --&gt;</span>
+<span class="tg">&lt;/parent&gt;</span>
+
+<span class="pp">&lt;!-- ════ IDENTIFICAÇÃO DO PROJETO ══════════════════════════════════ --&gt;</span>
+<span class="tg">&lt;groupId&gt;</span>com.github<span class="tg">&lt;/groupId&gt;</span>        <span class="pp">&lt;!-- pacote base da organização/desenvolvedor --&gt;</span>
+<span class="tg">&lt;artifactId&gt;</span>app<span class="tg">&lt;/artifactId&gt;</span>           <span class="pp">&lt;!-- nome do projeto (gera app.jar) --&gt;</span>
+<span class="tg">&lt;version&gt;</span>0.0.1-SNAPSHOT<span class="tg">&lt;/version&gt;</span>    <span class="pp">&lt;!-- versão em desenvolvimento --&gt;</span>
+
+<span class="pp">&lt;!-- ════ PROPRIEDADES ══════════════════════════════════════════════ --&gt;</span>
+<span class="tg">&lt;properties&gt;</span>
+  <span class="tg">&lt;java.version&gt;</span>17<span class="tg">&lt;/java.version&gt;</span>  <span class="pp">&lt;!-- versão do Java usada na compilação --&gt;</span>
+<span class="tg">&lt;/properties&gt;</span>
+
+<span class="pp">&lt;!-- ════ DEPENDÊNCIAS ══════════════════════════════════════════════ --&gt;</span>
+<span class="tg">&lt;dependencies&gt;</span>
+
+  <span class="pp">&lt;!-- WEB MVC ──────────────────────────────────────────────────────
+       Inclui: Tomcat embutido, Spring MVC, Jackson (JSON).
+       Sem isso: não há servidor HTTP, @RestController não funciona --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-webmvc<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- DATA JPA ─────────────────────────────────────────────────────
+       Inclui: Hibernate, Spring Data JPA, JDBC.
+       Sem isso: @Entity, @Repository, JpaRepository não funcionam --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-data-jpa<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- H2 DATABASE ──────────────────────────────────────────────────
+       Banco de dados em memória. Perfeito para testes: não precisa
+       instalar nada. scope=runtime: só existe ao executar, não compila.
+       Sem isso: não há driver de banco → aplicação não inicia --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>com.h2database<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>h2<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>  <span class="pp">&lt;!-- disponível somente em tempo de execução --&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- LOMBOK ───────────────────────────────────────────────────────
+       Gera em tempo de compilação: getters, setters, construtores,
+       equals/hashCode, toString. Elimina ~70% do código boilerplate.
+       optional=true: não é transitivo (outros projetos não herdam).
+       Sem isso: precisa escrever todos os métodos manualmente --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.projectlombok<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>lombok<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;optional&gt;</span>true<span class="tg">&lt;/optional&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- VALIDATION ───────────────────────────────────────────────────
+       Habilita Bean Validation: @NotBlank, @Email, @NotNull, @Valid.
+       Sem isso: as anotações de validação são ignoradas silenciosamente
+       e dados inválidos chegam até o banco --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-validation<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- ACTUATOR ─────────────────────────────────────────────────────
+       Expõe endpoints de monitoramento da aplicação:
+       /actuator/health → status da app
+       /actuator/info   → informações do projeto
+       Útil para produção e integração com ferramentas de monitoramento --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-actuator<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- DEVTOOLS ─────────────────────────────────────────────────────
+       Hot reload: detecta mudanças no código e reinicia a aplicação
+       automaticamente. runtime+optional: não vai para produção.
+       Sem isso: precisa parar e reiniciar manualmente a cada mudança --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-devtools<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>
+    <span class="tg">&lt;optional&gt;</span>true<span class="tg">&lt;/optional&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- TEST ─────────────────────────────────────────────────────────
+       Inclui JUnit 5, Mockito, Spring Test. scope=test: só em testes.
+       Não vai para o jar de produção --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-test<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>test<span class="tg">&lt;/scope&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+<span class="tg">&lt;/dependencies&gt;</span>
+
+<span class="pp">&lt;!-- ════ BUILD ══════════════════════════════════════════════════════ --&gt;</span>
+<span class="tg">&lt;build&gt;</span>
+  <span class="tg">&lt;plugins&gt;</span>
+    <span class="pp">&lt;!-- Plugin que empacota a aplicação como JAR executável (fat jar) --&gt;</span>
+    <span class="tg">&lt;plugin&gt;</span>
+      <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+      <span class="tg">&lt;artifactId&gt;</span>spring-boot-maven-plugin<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;/plugin&gt;</span>
+  <span class="tg">&lt;/plugins&gt;</span>
+<span class="tg">&lt;/build&gt;</span></pre></div>
+
+    <h3>Tabela de dependências: o que cada uma faz e o que quebra sem ela</h3>
+
+    <table>
+      <tr><th>Dependência</th><th>O que inclui</th><th>O que quebra sem ela</th></tr>
+      <tr><td><code>starter-webmvc</code></td><td>Tomcat, Spring MVC, Jackson (JSON)</td><td>Sem servidor HTTP. @RestController não funciona. Nenhum endpoint responde.</td></tr>
+      <tr><td><code>starter-data-jpa</code></td><td>Hibernate, Spring Data, JDBC</td><td>@Entity, @Repository, JpaRepository não compilam. Sem acesso ao banco.</td></tr>
+      <tr><td><code>h2</code></td><td>Driver H2 em memória</td><td>Sem driver de banco. A aplicação não sobe. Erro de DataSource.</td></tr>
+      <tr><td><code>lombok</code></td><td>Geração de código em tempo de compilação</td><td>@Getter, @Setter, @AllArgsConstructor não existem. Código não compila.</td></tr>
+      <tr><td><code>starter-validation</code></td><td>Hibernate Validator, Jakarta Validation</td><td>@NotBlank, @Email, @Valid são ignorados. Dados inválidos entram no banco.</td></tr>
+      <tr><td><code>starter-actuator</code></td><td>Endpoints /actuator/*</td><td>Sem monitoramento. /actuator/health retorna 404.</td></tr>
+      <tr><td><code>devtools</code></td><td>Hot reload, LiveReload</td><td>Precisa reiniciar manualmente após cada mudança. Só afeta desenvolvimento.</td></tr>
+      <tr><td><code>starter-test</code></td><td>JUnit 5, Mockito, Spring Test</td><td>Testes automatizados não funcionam. (Não afeta runtime.)</td></tr>
+    </table>
+
+    <div class="box box-roxo">
+      <strong>O que é um "starter"?</strong>
+      Um <code>starter</code> do Spring Boot é uma dependência que já reúne várias bibliotecas menores pré-configuradas. Em vez de adicionar Tomcat + Spring MVC + Jackson separadamente, você adiciona só <code>spring-boot-starter-webmvc</code> e o Spring Boot configura tudo automaticamente. Isso é o princípio <em>convention over configuration</em>.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 3 ══════════════════════════════════ -->
+  <section id="s3">
+    <div class="section-title">
+      <div class="section-num">3</div>
+      <h2>Classe Principal — @SpringBootApplication</h2>
+    </div>
+
+    <p>Todo projeto Spring Boot tem uma única classe principal que serve como <strong>ponto de entrada</strong> da aplicação. É aqui que o programa começa a executar. Ela fica na raiz do pacote principal para garantir que o @ComponentScan varra todos os subpacotes.</p>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app;
+<span class="cm">// O pacote raiz deve ser o mais alto da hierarquia — todos os
+// subpacotes (controller, model...) serão varridos automaticamente</span>
+
+<span class="kw">import</span> org.springframework.boot.SpringApplication;
+<span class="kw">import</span> org.springframework.boot.autoconfigure.SpringBootApplication;
+<span class="cm">// Dois imports: a classe que faz o boot e a anotação mágica</span>
+
+<span class="an">@SpringBootApplication</span>
+<span class="cm">// A anotação mais importante: combina @Configuration + @EnableAutoConfiguration
+// + @ComponentScan. Detalhe abaixo.</span>
+<span class="kw">public class</span> <span class="fn">AppApplication</span> {
+
+    <span class="kw">public static void</span> <span class="fn">main</span>(String[] args) {
+        <span class="cm">// Ponto de entrada do programa Java (método main padrão)
+        // O JVM chama este método ao executar o .jar</span>
+
+        SpringApplication.<span class="fn">run</span>(AppApplication.<span class="kw">class</span>, args);
+        <span class="cm">// SpringApplication.run() é quem dispara tudo:
+        // 1. Cria o ApplicationContext (container de IoC)
+        // 2. Inicia o servidor Tomcat embutido na porta 8080
+        // 3. Registra todos os Controllers, Repositories e Beans
+        // 4. Executa os CommandLineRunners (se houver)
+        // AppApplication.class → diz ao Spring onde começar o scan
+        // args → passa argumentos da linha de comando (ex: --server.port=9090)</span>
+    }
+}</pre></div>
+
+    <h3>O que @SpringBootApplication combina?</h3>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">Anotacao 1</div>
+        <h4>@Configuration</h4>
+        <p>Indica que esta classe pode declarar <strong>beans</strong> (objetos gerenciados pelo Spring). Equivalente a um arquivo XML de configuração do Spring antigo, mas em Java puro.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">Anotacao 2</div>
+        <h4>@EnableAutoConfiguration</h4>
+        <p>O Spring inspeciona as dependências do pom.xml e <strong>configura automaticamente</strong> tudo que encontrar. Se vê o H2 no classpath, configura o DataSource. Se vê o WebMVC, configura o Tomcat.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">Anotacao 3</div>
+        <h4>@ComponentScan</h4>
+        <p>Varre todos os pacotes <strong>abaixo</strong> do pacote da classe anotada. Encontra @RestController, @Repository, @Service, @Component e os registra como beans no container do Spring.</p>
+      </div>
+    </div>
+
+    <h3>O que acontece quando você clica em "Run"?</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>JVM inicia e chama main()</h4>
+          <p>O Java Virtual Machine localiza o método <code>main</code> e começa a execução.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>SpringApplication cria o ApplicationContext</h4>
+          <p>O container IoC (Inversion of Control) é criado. Ele será responsável por criar e gerenciar todos os objetos (beans) da aplicação.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>@ComponentScan varre os pacotes</h4>
+          <p>O Spring encontra todas as classes anotadas com @RestController, @Repository etc. e as registra no container como beans.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Auto Configuration executa</h4>
+          <p>Com base nas dependências do classpath, o Spring configura: DataSource (H2), JPA/Hibernate, Tomcat, Jackson, Validation etc.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>Hibernate cria as tabelas</h4>
+          <p>O Hibernate lê as entidades @Entity e cria as tabelas no banco H2 em memória (ddl-auto=create ou update).</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">6</div>
+        <div class="processo-body">
+          <h4>Tomcat sobe na porta 8080</h4>
+          <p>O servidor HTTP embutido começa a escutar requisições em <code>http://localhost:8080</code>. Você vê "Started AppApplication" no console.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="box box-dica">
+      <strong>Por que a classe fica no pacote raiz?</strong>
+      O @ComponentScan por padrão varre o pacote da classe anotada e todos os subpacotes. Se a <code>AppApplication</code> estiver em <code>com.github.app</code>, ela varre <code>com.github.app.controller</code>, <code>com.github.app.model</code> etc. Se estiver em um subpacote, os outros subpacotes no mesmo nível não seriam encontrados.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 4 ══════════════════════════════════ -->
+  <section id="s4">
+    <div class="section-title">
+      <div class="section-num">4</div>
+      <h2>Primeiro Controller — OlaController</h2>
+    </div>
+
+    <p>Um <strong>Controller</strong> é a classe Java que recebe as requisições HTTP vindas do cliente (Insomnia, Postman, browser) e retorna uma resposta. É a camada mais externa da aplicação — a "porta de entrada". Vamos começar com o mais simples possível.</p>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.controller;
+<span class="cm">// Fica no subpacote "controller" — o @ComponentScan vai encontrá-lo</span>
+
+<span class="kw">import</span> org.springframework.web.bind.annotation.GetMapping;
+<span class="kw">import</span> org.springframework.web.bind.annotation.RequestMapping;
+<span class="kw">import</span> org.springframework.web.bind.annotation.RestController;
+<span class="cm">// Três anotações do Spring MVC: definem o comportamento HTTP da classe</span>
+
+<span class="an">@RestController</span>
+<span class="cm">// Combina @Controller + @ResponseBody.
+// @Controller: registra a classe como um bean que trata requisições HTTP.
+// @ResponseBody: serializa automaticamente o retorno do método para JSON/texto
+// no corpo da resposta HTTP (sem isso, o Spring tentaria encontrar uma view HTML)</span>
+
+<span class="an">@RequestMapping</span>(<span class="str">"ola"</span>)
+<span class="cm">// Define o caminho base para TODOS os métodos desta classe.
+// A URL completa será: http://localhost:8080/ola
+// Pode conter múltiplos níveis: "api/v1/medicos"</span>
+
+<span class="kw">public class</span> <span class="fn">OlaController</span> {
+
+    <span class="an">@GetMapping</span>
+    <span class="cm">// Mapeia este método para requisições HTTP GET no caminho base (/ola).
+    // Se fosse @GetMapping("teste") seria GET /ola/teste</span>
+
+    <span class="kw">public</span> String <span class="fn">olaMundo</span>() {
+        <span class="cm">// O método retorna uma String. Com @RestController, ela é
+        // enviada diretamente no corpo da resposta HTTP como texto puro.
+        // Se retornasse um objeto Java, o Jackson o converteria para JSON.</span>
+
+        <span class="kw">return</span> <span class="str">"Olá Mundo!"</span>;
+        <span class="cm">// Resposta: HTTP 200 OK, body: Olá Mundo!</span>
+    }
+}</pre></div>
+
+    <h3>@RestController vs @Controller — Diferença Importante</h3>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4>@RestController (usado aqui)</h4>
+        <ul>
+          <li>Retorna dados diretamente no corpo HTTP</li>
+          <li>String retornada = texto da resposta</li>
+          <li>Objeto retornado = JSON na resposta</li>
+          <li>Usado em APIs REST</li>
+          <li>Equivale a @Controller + @ResponseBody em todo método</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4>@Controller (para páginas HTML)</h4>
+        <ul>
+          <li>Retorna o nome de uma view (arquivo HTML)</li>
+          <li>Usado com Thymeleaf ou JSP</li>
+          <li>String retornada = nome do template a renderizar</li>
+          <li>Usado em aplicações web com interface visual</li>
+          <li>Precisa de @ResponseBody explícito se quiser retornar dados</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Como as URLs são construídas com @RequestMapping e @GetMapping</h3>
+
+    <div class="diagrama"><pre><span class="cm">// Regra: URL final = caminho do @RequestMapping + caminho do @GetMapping/@PostMapping etc.</span>
+
+<span class="an">@RequestMapping</span>(<span class="str">"medicos"</span>)      <span class="cm">// → base: /medicos</span>
+<span class="kw">public class</span> <span class="fn">MedicoController</span> {
+
+    <span class="an">@GetMapping</span>                 <span class="cm">// → GET  /medicos       (sem caminho adicional)</span>
+    <span class="kw">public</span> ... <span class="fn">listar</span>() { }
+
+    <span class="an">@GetMapping</span>(<span class="str">"todos"</span>)        <span class="cm">// → GET  /medicos/todos</span>
+    <span class="kw">public</span> ... <span class="fn">listarTodos</span>() { }
+
+    <span class="an">@PostMapping</span>                <span class="cm">// → POST /medicos</span>
+    <span class="kw">public void</span> <span class="fn">cadastrar</span>() { }
+
+    <span class="an">@PutMapping</span>                 <span class="cm">// → PUT  /medicos</span>
+    <span class="kw">public void</span> <span class="fn">atualizar</span>() { }
+
+    <span class="an">@DeleteMapping</span>(<span class="str">"/{id}"</span>)    <span class="cm">// → DELETE /medicos/5  (id é variável na URL)</span>
+    <span class="kw">public void</span> <span class="fn">excluir</span>() { }
+}</pre></div>
+
+    <h3>Os 4 verbos HTTP e suas anotações</h3>
+
+    <table>
+      <tr><th>Verbo HTTP</th><th>Anotacao Spring</th><th>Operacao CRUD</th><th>Corpo da requisicao?</th><th>Exemplo de uso</th></tr>
+      <tr><td><strong>GET</strong></td><td><code>@GetMapping</code></td><td>Read (Ler)</td><td>Nao (so URL)</td><td>Listar medicos, buscar por id</td></tr>
+      <tr><td><strong>POST</strong></td><td><code>@PostMapping</code></td><td>Create (Criar)</td><td>Sim (JSON no body)</td><td>Cadastrar medico, agendar consulta</td></tr>
+      <tr><td><strong>PUT</strong></td><td><code>@PutMapping</code></td><td>Update (Atualizar)</td><td>Sim (JSON no body)</td><td>Atualizar nome, telefone</td></tr>
+      <tr><td><strong>DELETE</strong></td><td><code>@DeleteMapping</code></td><td>Delete (Excluir)</td><td>Nao (id na URL)</td><td>Excluir medico por id</td></tr>
+    </table>
+
+    <h3>O que acontece da requisicao ate a resposta</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Cliente envia GET http://localhost:8080/ola</h4>
+          <p>O Insomnia (ou browser) abre uma conexao TCP com a porta 8080 e envia a requisicao HTTP.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Tomcat recebe e encaminha ao DispatcherServlet</h4>
+          <p>O servidor embutido recebe a requisicao. O Spring MVC usa o DispatcherServlet como front controller central que roteia para o Controller correto.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Handler Mapping encontra o metodo correto</h4>
+          <p>O Spring mapeia GET /ola para o metodo <code>olaMundo()</code> do <code>OlaController</code> com base nas anotacoes.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Metodo executa e retorna a String</h4>
+          <p>Java executa <code>return "Ola Mundo!"</code>. O @ResponseBody garante que a String vai direto para o corpo da resposta.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>Tomcat envia a resposta HTTP</h4>
+          <p>Status 200 OK, Content-Type: text/plain, body: "Ola Mundo!". O Insomnia exibe a resposta.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Como testar com Insomnia — passo a passo</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Inicie a aplicacao</h4>
+          <p>Clique em Run no metodo <code>main</code> da <code>AppApplication</code>. Aguarde a mensagem "Started AppApplication" no console do IntelliJ. O Tomcat sobe na porta 8080.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Abra o Insomnia e crie uma Collection</h4>
+          <p>Organize suas requisicoes em uma Collection chamada "VollMed". Isso facilita o reuso durante o desenvolvimento.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Crie uma nova requisicao GET</h4>
+          <p>URL: <code>http://localhost:8080/ola</code> — metodo: GET. Nao precisa de body nem headers especiais.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Clique em Send e veja a resposta</h4>
+          <p>A resposta deve ser o texto <code>Ola Mundo!</code> com status <code>200 OK</code> no canto superior direito do Insomnia.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 5 ══════════════════════════════════ -->
+  <section id="s5">
+    <div class="section-title">
+      <div class="section-num">5</div>
+      <h2>Entidade Médico — JPA e Lombok</h2>
+    </div>
+
+    <p>Uma <strong>Entidade</strong> e uma classe Java que representa uma tabela no banco de dados. Cada objeto criado a partir dessa classe corresponde a uma linha na tabela. Usamos anotacoes do <strong>JPA</strong> (Jakarta Persistence API) para fazer esse mapeamento objeto-relacional, e <strong>Lombok</strong> para eliminar codigo repetitivo.</p>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.medico;
+
+<span class="cm">// ── Anotações Lombok (geração de código em tempo de compilação) ─────</span>
+<span class="an">@Getter</span>
+<span class="cm">// Gera automaticamente: getNome(), getEmail(), getCrm(), getId()...
+// para todos os atributos private da classe. Sem isso, o Spring
+// não consegue serializar o objeto para JSON (o Jackson usa getters)</span>
+
+<span class="an">@Setter</span>
+<span class="cm">// Gera automaticamente: setNome(), setEmail()...
+// O JPA precisa dos setters para popular os campos ao ler do banco</span>
+
+<span class="an">@AllArgsConstructor</span>
+<span class="cm">// Gera um construtor com TODOS os atributos como parâmetro:
+// new Medico(id, nome, email, telefone, crm, ativo, especialidade, endereco)
+// Usado internamente pelo Lombok e pode ser útil em testes</span>
+
+<span class="an">@NoArgsConstructor</span>
+<span class="cm">// Gera um construtor SEM argumentos: new Medico()
+// OBRIGATÓRIO para o JPA: o Hibernate precisa instanciar a entidade
+// sem parâmetros ao ler registros do banco via reflexão Java</span>
+
+<span class="an">@EqualsAndHashCode</span>(<span class="at">of</span> = <span class="str">"id"</span>)
+<span class="cm">// Gera equals() e hashCode() baseados APENAS no campo "id".
+// Isso garante que dois objetos Medico com mesmo id são considerados iguais,
+// independente dos outros campos. Essencial para coleções (Set, HashMap)</span>
+
+<span class="cm">// ── Anotações JPA (mapeamento objeto-relacional) ────────────────────</span>
+<span class="an">@Entity</span>
+<span class="cm">// Marca a classe como uma entidade JPA.
+// O Hibernate irá criar/usar uma tabela para esta classe no banco.
+// Sem @Entity: o Spring ignora a classe e não cria nenhuma tabela</span>
+
+<span class="an">@Table</span>(<span class="at">name</span> = <span class="str">"medicos"</span>)
+<span class="cm">// Define explicitamente o nome da tabela no banco: "medicos".
+// Sem @Table: o Hibernate usa o nome da classe ("Medico") como nome da tabela.
+// Convenção: tabelas em minúsculas e plural</span>
+
+<span class="kw">public class</span> <span class="fn">Medico</span> {
+
+    <span class="an">@Id</span>
+    <span class="cm">// JPA: indica que este campo é a Chave Primária (PRIMARY KEY) da tabela.
+    // Toda entidade JPA DEVE ter exatamente um campo @Id</span>
+
+    <span class="an">@GeneratedValue</span>(<span class="at">strategy</span> = GenerationType.IDENTITY)
+    <span class="cm">// JPA: o banco gera o valor automaticamente usando AUTO_INCREMENT (MySQL)
+    // ou SERIAL (PostgreSQL). O H2 também suporta.
+    // strategy=IDENTITY: delega a geração ao banco (não ao Hibernate).
+    // Sem @GeneratedValue: você precisaria definir o id manualmente</span>
+
+    <span class="kw">private</span> Integer id;
+    <span class="cm">// Tipo Integer (objeto) em vez de int (primitivo) porque pode ser null
+    // antes da entidade ser salva — o banco ainda não gerou o id</span>
+
+    <span class="kw">private</span> String nome;      <span class="cm">// coluna "nome" VARCHAR na tabela</span>
+    <span class="kw">private</span> String email;     <span class="cm">// coluna "email" VARCHAR na tabela</span>
+    <span class="kw">private</span> String telefone;  <span class="cm">// coluna "telefone" VARCHAR na tabela</span>
+    <span class="kw">private</span> String crm;       <span class="cm">// coluna "crm" VARCHAR — identificação profissional</span>
+
+    <span class="kw">private</span> Boolean ativo = <span class="kw">true</span>;
+    <span class="cm">// Flag para exclusão lógica: true=ativo, false=desativado.
+    // Valor padrão true: novos médicos já são cadastrados como ativos.
+    // Permite "excluir" sem apagar do banco (ver Seção 13)</span>
+
+    <span class="an">@Enumerated</span>(EnumType.STRING)
+    <span class="cm">// JPA: instrui o Hibernate a salvar o TEXTO do enum no banco.
+    // Sem isso, o padrão seria EnumType.ORDINAL (salva 0, 1, 2...).
+    // EnumType.STRING é muito melhor: salva "CARDIOLOGIA", "ORTOPEDIA".
+    // Se você reordenar o enum, os dados não ficam corrompidos</span>
+
+    <span class="kw">private</span> Especialidade especialidade;
+    <span class="cm">// Coluna "especialidade" VARCHAR(255) no banco, ex: "CARDIOLOGIA"</span>
+
+    <span class="an">@Embedded</span>
+    <span class="cm">// JPA: os campos da classe Endereco são "embutidos" diretamente
+    // nesta tabela "medicos". Não cria uma tabela separada de endereços.
+    // A classe Endereco deve estar anotada com @Embeddable (ver Seção 12)</span>
+
+    <span class="kw">private</span> Endereco endereco;
+    <span class="cm">// Resultado: as colunas logradouro, bairro, cep, cidade, uf
+    // aparecem diretamente na tabela "medicos"</span>
+
+    <span class="cm">// ── Construtor de conversão: DTO → Entidade ──────────────────────</span>
+    <span class="kw">public</span> <span class="fn">Medico</span>(DadosCadastroMedico dados) {
+        <span class="cm">// Este construtor recebe o DTO (que veio do JSON da requisição)
+        // e popula os campos da entidade. Separa a camada de entrada
+        // da camada de persistência — a entidade nunca é exposta ao cliente</span>
+
+        <span class="kw">this</span>.nome = dados.<span class="fn">nome</span>();
+        <span class="cm">// dados.nome() — método acessor de record (sem "get")</span>
+
+        <span class="kw">this</span>.email = dados.<span class="fn">email</span>();
+        <span class="kw">this</span>.telefone = dados.<span class="fn">telefone</span>();
+        <span class="kw">this</span>.crm = dados.<span class="fn">crm</span>();
+        <span class="kw">this</span>.especialidade = dados.<span class="fn">especialidade</span>();
+
+        <span class="kw">this</span>.endereco = <span class="kw">new</span> <span class="fn">Endereco</span>(dados.<span class="fn">endereco</span>());
+        <span class="cm">// dados.endereco() retorna um DadosCadastroEndereco (outro DTO).
+        // O construtor de Endereco converte esse DTO em um objeto Endereco.</span>
+    }
+
+    <span class="cm">// ── Método de atualização parcial ────────────────────────────────</span>
+    <span class="kw">public void</span> <span class="fn">atualizarInformacoes</span>(DadosAtualizacaoMedico dados) {
+        <span class="kw">if</span> (dados.<span class="fn">nome</span>() != <span class="kw">null</span>)     <span class="kw">this</span>.nome = dados.<span class="fn">nome</span>();
+        <span class="kw">if</span> (dados.<span class="fn">email</span>() != <span class="kw">null</span>)    <span class="kw">this</span>.email = dados.<span class="fn">email</span>();
+        <span class="kw">if</span> (dados.<span class="fn">endereco</span>() != <span class="kw">null</span>) <span class="kw">this</span>.endereco.<span class="fn">atualizarInformacoes</span>(dados.<span class="fn">endereco</span>());
+        <span class="cm">// Verifica null antes de atualizar: se o campo não veio no JSON,
+        // ele chegará null no DTO e não sobrescreve o valor existente no banco</span>
+    }
+
+    <span class="cm">// ── Exclusão lógica ──────────────────────────────────────────────</span>
+    <span class="kw">public void</span> <span class="fn">exclusaoLogica</span>() {
+        <span class="kw">this</span>.ativo = <span class="kw">false</span>;
+        <span class="cm">// Não deleta do banco — apenas marca como inativo.
+        // O @Transactional no Controller detectará a mudança (dirty checking)
+        // e gerará UPDATE medicos SET ativo=false WHERE id=?</span>
+    }
+}</pre></div>
+
+    <h3>Explicacao detalhada das anotacoes Lombok</h3>
+
+    <table>
+      <tr><th>Anotacao</th><th>O que gera no bytecode</th><th>Por que voce precisa</th></tr>
+      <tr><td><code>@Getter</code></td><td>getNome(), getEmail(), getCrm(), getId(), getAtivo(), getEspecialidade(), getEndereco()</td><td>Jackson usa getters para serializar para JSON. JPA usa para ler campos.</td></tr>
+      <tr><td><code>@Setter</code></td><td>setNome(), setEmail(), etc.</td><td>JPA/Hibernate usa setters para popular entidade ao ler do banco. Necessario para dirty checking.</td></tr>
+      <tr><td><code>@AllArgsConstructor</code></td><td>Medico(Integer id, String nome, String email, ...)</td><td>Requerido quando ha @NoArgsConstructor para que o compilador nao elimine construtores necessarios.</td></tr>
+      <tr><td><code>@NoArgsConstructor</code></td><td>Medico() { }</td><td>OBRIGATORIO para JPA. O Hibernate usa reflexao Java para criar instancias — precisa do construtor sem parametros.</td></tr>
+      <tr><td><code>@EqualsAndHashCode(of="id")</code></td><td>equals() e hashCode() baseados apenas no campo id</td><td>Permite comparar dois objetos Medico corretamente em Sets e Maps. Sem isso, a comparacao usa todos os campos.</td></tr>
+    </table>
+
+    <h3>Anotacoes JPA e o que fazem no banco</h3>
+
+    <table>
+      <tr><th>Anotacao</th><th>Efeito no banco</th><th>O que quebra sem ela</th></tr>
+      <tr><td><code>@Entity</code></td><td>Cria a tabela no banco</td><td>Nenhuma tabela e criada. JpaRepository nao funciona.</td></tr>
+      <tr><td><code>@Table(name="medicos")</code></td><td>Define o nome da tabela</td><td>Tabela seria chamada "Medico" (nome da classe)</td></tr>
+      <tr><td><code>@Id</code></td><td>Define a Primary Key</td><td>Erro: toda entidade JPA precisa de @Id</td></tr>
+      <tr><td><code>@GeneratedValue(IDENTITY)</code></td><td>AUTO_INCREMENT na coluna id</td><td>Voce precisaria fornecer o id manualmente em cada save()</td></tr>
+      <tr><td><code>@Enumerated(STRING)</code></td><td>Salva "CARDIOLOGIA" em vez de 0</td><td>Salva o ordinal (0, 1, 2). Reordenar o enum corrompe dados.</td></tr>
+      <tr><td><code>@Embedded</code></td><td>Colunas de Endereco entram na tabela medicos</td><td>Erro: campo ignorado sem mapeamento JPA</td></tr>
+    </table>
+
+    <h3>O enum Especialidade</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.medico;
+
+<span class="kw">public enum</span> <span class="fn">Especialidade</span> {
+    ORTOPEDIA,    <span class="cm">// tratamento de ossos, articulações e músculos</span>
+    CARDIOLOGIA,  <span class="cm">// doenças do coração e sistema circulatório</span>
+    GINECOLOGIA,  <span class="cm">// saúde da mulher</span>
+    DERMATOLOGIA; <span class="cm">// doenças da pele</span>
+}
+<span class="cm">// Um enum é um tipo especial que define um conjunto fixo de valores possíveis.
+// No banco (com @Enumerated(STRING)), será salvo como texto: "CARDIOLOGIA".
+// No JSON de entrada, o cliente deve enviar exatamente a string: "CARDIOLOGIA"</span></pre></div>
+
+    <div class="box box-aviso">
+      <strong>Por que @NoArgsConstructor e obrigatorio no JPA?</strong>
+      O JPA (Hibernate) usa <strong>reflexao Java</strong> para criar instancias de entidades ao ler linhas do banco. O processo e: (1) cria um objeto vazio com <code>new Medico()</code>, (2) popula cada campo com o valor do banco usando os setters. Se nao houver construtor sem parametros, o passo 1 falha com <code>InstantiationException</code> e nenhuma consulta ao banco funcionara.
+    </div>
+
+    <div class="box box-roxo">
+      <strong>GenerationType.IDENTITY vs outras estrategias</strong>
+      <ul>
+        <li><strong>IDENTITY</strong>: delega ao banco (AUTO_INCREMENT). Recomendado para MySQL/H2.</li>
+        <li><strong>SEQUENCE</strong>: usa uma sequence do banco (melhor para PostgreSQL — permite batch insert).</li>
+        <li><strong>AUTO</strong>: Spring escolhe automaticamente baseado no banco detectado.</li>
+        <li><strong>TABLE</strong>: usa uma tabela auxiliar para gerar ids. Mais lento, raramente usado.</li>
+      </ul>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 6 ══════════════════════════════════ -->
+  <section id="s6">
+    <div class="section-title">
+      <div class="section-num">6</div>
+      <h2>DTO com Records — DadosCadastroMedico</h2>
+    </div>
+
+    <p>Um <strong>DTO</strong> (Data Transfer Object) e um objeto simples que carrega dados entre a API e a aplicacao. Usamos DTOs em vez de expor a entidade diretamente porque:</p>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">Motivo 1</div>
+        <h4>Seguranca</h4>
+        <p>A entidade tem campos que o usuario nao deve enviar: <code>id</code>, <code>ativo</code>. O DTO controla exatamente o que entra.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">Motivo 2</div>
+        <h4>Flexibilidade</h4>
+        <p>Voce pode ter DTOs diferentes para entrada (POST), saida (GET) e atualizacao (PUT) — cada um com campos diferentes.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">Motivo 3</div>
+        <h4>Desacoplamento</h4>
+        <p>Mudancas na estrutura do banco nao afetam o contrato da API — voce so ajusta o DTO, nao o que o cliente recebe.</p>
+      </div>
+      <div class="card-etapa c4">
+        <div class="num">Motivo 4</div>
+        <h4>Validacao</h4>
+        <p>As regras de validacao (@NotBlank, @Email) ficam no DTO — nao na entidade. Isso separa as responsabilidades.</p>
+      </div>
+    </div>
+
+    <h3>O que e um record em Java?</h3>
+
+    <p>Introduzido no Java 16, o <code>record</code> e uma forma compacta de criar classes imutaveis que armazenam dados. Um record gera automaticamente: construtor canônico, metodos acessores, <code>equals()</code>, <code>hashCode()</code> e <code>toString()</code>.</p>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4>Com record (Java 16+) — forma usada no projeto</h4>
+        <ul>
+          <li>3 linhas para um DTO completo</li>
+          <li>Imutavel por padrao</li>
+          <li>Acessores: dados.nome() (sem "get")</li>
+          <li>equals/hashCode/toString automaticos</li>
+          <li>Construtor canonico automatico</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4>Com classe normal (Java antigo)</h4>
+        <ul>
+          <li>30+ linhas de codigo boilerplate</li>
+          <li>Precisa de getters/setters manuais</li>
+          <li>Acessores: dados.getNome()</li>
+          <li>equals/hashCode manuais (ou Lombok)</li>
+          <li>Construtor manual</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="diagrama"><pre><span class="cm">// ── Com RECORD (forma moderna — usada no projeto) ───────────────────</span>
+<span class="kw">public record</span> <span class="fn">DadosCadastroMedico</span>(
+    String nome,
+    String email,
+    String telefone,
+    String crm,
+    Especialidade especialidade,
+    DadosCadastroEndereco endereco
+) { }
+<span class="cm">// Para acessar: dados.nome(), dados.email(), dados.crm()
+//              SEM "get" na frente — essa é a sintaxe do record!</span>
+
+<span class="cm">// ── Com CLASSE NORMAL (equivalente, mais verboso) ───────────────────</span>
+<span class="kw">public class</span> <span class="fn">DadosCadastroMedicoClasseNormal</span> {
+    <span class="kw">private</span> String nome;
+    <span class="kw">private</span> String email;
+    <span class="kw">private</span> String telefone;
+    <span class="kw">private</span> String crm;
+    <span class="kw">private</span> Especialidade especialidade;
+    <span class="kw">private</span> DadosCadastroEndereco endereco;
+
+    <span class="kw">public</span> <span class="fn">DadosCadastroMedicoClasseNormal</span>(String nome, String email,
+            String telefone, String crm, Especialidade especialidade,
+            DadosCadastroEndereco endereco) {
+        <span class="kw">this</span>.nome = nome; <span class="kw">this</span>.email = email; ...
+    }
+    <span class="kw">public</span> String <span class="fn">getNome</span>() { <span class="kw">return</span> nome; }
+    <span class="kw">public</span> String <span class="fn">getEmail</span>() { <span class="kw">return</span> email; }
+    <span class="cm">// ... mais 8 getters, equals(), hashCode(), toString() ...</span>
+}</pre></div>
+
+    <h3>DadosCadastroMedico — linha por linha</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.medico;
+
+<span class="kw">public record</span> <span class="fn">DadosCadastroMedico</span>(
+    <span class="cm">// Campos que o cliente DEVE enviar no JSON ao fazer POST /medicos</span>
+
+    String nome,
+    <span class="cm">// "nome": "Dr. Joao Silva" — nome completo do médico</span>
+
+    String email,
+    <span class="cm">// "email": "joao@clinic.com" — e-mail de contato</span>
+
+    String telefone,
+    <span class="cm">// "telefone": "11999998888" — campo opcional (sem validação)</span>
+
+    String crm,
+    <span class="cm">// "crm": "123456" — registro profissional do médico</span>
+
+    Especialidade especialidade,
+    <span class="cm">// "especialidade": "CARDIOLOGIA" — deve ser um dos valores do enum Especialidade
+    // O Jackson converte automaticamente a String para o enum correspondente</span>
+
+    DadosCadastroEndereco endereco
+    <span class="cm">// "endereco": { ... } — outro DTO aninhado com os campos de endereço
+    // O Jackson converte o objeto JSON para um DadosCadastroEndereco automaticamente</span>
+) { }
+<span class="cm">// O corpo vazio {} significa: sem métodos customizados (apenas o que o record gera)</span></pre></div>
+
+    <h3>DadosCadastroEndereco — o DTO aninhado</h3>
+
+    <div class="diagrama"><pre><span class="kw">public record</span> <span class="fn">DadosCadastroEndereco</span>(
+    String logradouro,  <span class="cm">// nome da rua: "Rua das Flores"</span>
+    String bairro,      <span class="cm">// bairro: "Centro"</span>
+    String cep,         <span class="cm">// CEP: "01001000" (sem traço)</span>
+    String complemento, <span class="cm">// complemento: "Ap 42" — opcional</span>
+    String cidade,      <span class="cm">// cidade: "Sao Paulo"</span>
+    String uf           <span class="cm">// estado: "SP" — sigla de 2 letras</span>
+) { }</pre></div>
+
+    <h3>JSON completo que o cliente precisa enviar</h3>
+
+    <div class="diagrama"><pre><span class="cm">// POST http://localhost:8080/medicos
+// Content-Type: application/json</span>
+{
+  <span class="at">"nome"</span>:          <span class="str">"Dr. Joao Silva"</span>,
+  <span class="at">"email"</span>:         <span class="str">"joao@clinic.com"</span>,
+  <span class="at">"telefone"</span>:      <span class="str">"11999998888"</span>,
+  <span class="at">"crm"</span>:           <span class="str">"123456"</span>,
+  <span class="at">"especialidade"</span>: <span class="str">"CARDIOLOGIA"</span>,
+  <span class="at">"endereco"</span>: {
+    <span class="at">"logradouro"</span>:  <span class="str">"Rua das Flores"</span>,
+    <span class="at">"bairro"</span>:      <span class="str">"Centro"</span>,
+    <span class="at">"cep"</span>:         <span class="str">"01001000"</span>,
+    <span class="at">"complemento"</span>: <span class="str">"Sala 202"</span>,
+    <span class="at">"cidade"</span>:      <span class="str">"Sao Paulo"</span>,
+    <span class="at">"uf"</span>:          <span class="str">"SP"</span>
+  }
+}
+<span class="cm">// O Spring/Jackson desserializa esse JSON para um DadosCadastroMedico automaticamente.
+// O campo "endereco" vira um DadosCadastroEndereco aninhado.</span></pre></div>
+
+    <h3>Como o Jackson faz a deserializacao</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>POST /medicos chega com JSON no corpo</h4>
+          <p>O Tomcat recebe a requisicao. O Content-Type deve ser <code>application/json</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Jackson le o @RequestBody</h4>
+          <p>O parametro <code>@RequestBody DadosCadastroMedico dados</code> instrui o Jackson a converter o JSON para um objeto <code>DadosCadastroMedico</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Jackson popula cada campo pelo nome</h4>
+          <p>O campo <code>"nome"</code> do JSON vai para <code>dados.nome()</code>. O campo <code>"especialidade": "CARDIOLOGIA"</code> e convertido para <code>Especialidade.CARDIOLOGIA</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Objeto DadosCadastroMedico esta pronto</h4>
+          <p>O metodo <code>cadastrar(dados)</code> recebe o objeto completamente populado, pronto para uso.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="box box-info">
+      <strong>Acessores de record: dados.nome() nao dados.getNome()</strong>
+      Em um <code>record</code>, os metodos acessores tem o mesmo nome do campo, sem o prefixo "get". Isso e diferente de uma classe normal com Lombok (@Getter). Quando voce ver <code>dados.nome()</code> no codigo, saiba que <code>dados</code> e um record. Quando ver <code>medico.getNome()</code>, e uma entidade com @Getter do Lombok.
+    </div>
+  </section>
+
+  <!-- ═══════════════════════ SEÇÃO 7 ══════════════════════════════════ -->
+  <section id="s7">
+    <div class="section-title">
+      <div class="section-num">7</div>
+      <h2>Bean Validation — Validando os Dados</h2>
+    </div>
+
+    <p>O <strong>Bean Validation</strong> permite adicionar regras de validacao diretamente nos campos do DTO usando anotacoes. Se o dado recebido nao atender a regra, o Spring retorna automaticamente um erro <code>400 Bad Request</code> com detalhes do problema — sem precisar escrever codigo de validacao manual.</p>
+
+    <h3>DadosCadastroMedico com validacoes</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.medico;
+
+<span class="kw">import</span> jakarta.validation.Valid;
+<span class="kw">import</span> jakarta.validation.constraints.*;
+
+<span class="kw">public record</span> <span class="fn">DadosCadastroMedico</span>(
+
+    <span class="an">@NotBlank</span>
+    <span class="cm">// Valida: não nulo E não vazio E não apenas espaços em branco.
+    // Exemplos que FALHAM: null, "", "   "
+    // Exemplos que PASSAM: "Dr. João", "a"</span>
+    String nome,
+
+    <span class="an">@Email</span>
+    <span class="cm">// Valida o formato do e-mail: deve ter @ e domínio.
+    // Exemplos que FALHAM: "joao", "joao@", "@clinic.com"
+    // Exemplos que PASSAM: "joao@clinic.com"</span>
+    <span class="an">@NotBlank</span>
+    <span class="cm">// Combinando duas anotações: deve ser não-vazio E formato de e-mail</span>
+    String email,
+
+    String telefone,
+    <span class="cm">// Sem anotação = campo opcional. null é aceito. Pode ser vazio.</span>
+
+    String crm,
+    <span class="cm">// Também opcional neste projeto (poderia ter @NotBlank em produção)</span>
+
+    <span class="an">@NotNull</span>
+    <span class="cm">// Valida: não pode ser null. Diferente de @NotBlank: aceita string vazia.
+    // Usado para tipos que não são String: enums, objetos, números.
+    // Exemplos que FALHAM: null, campo ausente no JSON
+    // Exemplos que PASSAM: "CARDIOLOGIA", qualquer valor do enum</span>
+    Especialidade especialidade,
+
+    <span class="an">@NotNull</span>
+    <span class="an">@Valid</span>
+    <span class="cm">// @Valid é ESSENCIAL: propaga a validação para DENTRO do objeto DadosCadastroEndereco.
+    // Sem @Valid, as anotações @NotBlank dentro do DadosCadastroEndereco são IGNORADAS.
+    // Pense assim: @Valid diz "valide também o objeto aninhado, não só se é null"</span>
+    DadosCadastroEndereco endereco
+
+) { }</pre></div>
+
+    <h3>DadosCadastroEndereco com validacoes</h3>
+
+    <div class="diagrama"><pre><span class="kw">public record</span> <span class="fn">DadosCadastroEndereco</span>(
+
+    <span class="an">@NotBlank</span>
+    String logradouro,  <span class="cm">// obrigatório: nome da rua</span>
+
+    <span class="an">@NotBlank</span>
+    String bairro,      <span class="cm">// obrigatório: bairro</span>
+
+    <span class="an">@NotBlank</span>
+    String cep,         <span class="cm">// obrigatório: CEP (poderia ter @Pattern para validar formato)</span>
+
+    String complemento, <span class="cm">// opcional: apartamento, sala, etc.</span>
+
+    <span class="an">@NotBlank</span>
+    String cidade,      <span class="cm">// obrigatório: cidade</span>
+
+    <span class="an">@NotBlank</span>
+    String uf           <span class="cm">// obrigatório: estado (sigla)</span>
+
+) { }</pre></div>
+
+    <h3>ATENCAO: @Valid tambem no Controller!</h3>
+
+    <div class="diagrama"><pre><span class="cm">// ── SEM @Valid no Controller (ERRADO — validações ignoradas) ────────</span>
+<span class="an">@PostMapping</span>
+<span class="kw">public void</span> <span class="fn">cadastrar</span>(<span class="an">@RequestBody</span> DadosCadastroMedico dados) {
+    repository.<span class="fn">save</span>(<span class="kw">new</span> <span class="fn">Medico</span>(dados));
+    <span class="cm">// ⚠️ Sem @Valid: dados com nome="" ou email="invalido" seriam aceitos!</span>
+}
+
+<span class="cm">// ── COM @Valid no Controller (CORRETO — validações ativadas) ────────</span>
+<span class="an">@PostMapping</span>
+<span class="kw">public void</span> <span class="fn">cadastrar</span>(<span class="an">@RequestBody</span> <span class="an">@Valid</span> DadosCadastroMedico dados) {
+    <span class="cm">// ✅ @Valid ANTES do parâmetro: o Spring valida o DTO antes de executar o método.
+    // Se qualquer campo falhar a validação → 400 Bad Request automático.
+    // O método não executa — nenhum dado inválido chega ao banco.</span>
+    repository.<span class="fn">save</span>(<span class="kw">new</span> <span class="fn">Medico</span>(dados));
+}</pre></div>
+
+    <h3>Diferenca entre @NotBlank, @NotNull e @NotEmpty</h3>
+
+    <table>
+      <tr><th>Anotacao</th><th>null</th><th>""</th><th>"   "</th><th>"abc"</th><th>Melhor para</th></tr>
+      <tr><td><code>@NotNull</code></td><td>FALHA</td><td>passa</td><td>passa</td><td>passa</td><td>Enums, objetos, numeros — qualquer tipo</td></tr>
+      <tr><td><code>@NotEmpty</code></td><td>FALHA</td><td>FALHA</td><td>passa</td><td>passa</td><td>Strings e colecoes que nao podem ser vazias</td></tr>
+      <tr><td><code>@NotBlank</code></td><td>FALHA</td><td>FALHA</td><td>FALHA</td><td>passa</td><td>Strings — a mais restritiva, mais usada em campos de texto</td></tr>
+    </table>
+
+    <h3>Tabela completa de anotacoes de validacao</h3>
+
+    <table>
+      <tr><th>Anotacao</th><th>O que valida</th><th>Tipo de campo</th><th>Exemplo</th></tr>
+      <tr><td><code>@NotBlank</code></td><td>Nao nulo, nao vazio, nao so espacos</td><td>String</td><td>nome, email, cep</td></tr>
+      <tr><td><code>@NotNull</code></td><td>Nao nulo (aceita vazio)</td><td>Qualquer</td><td>especialidade (enum), endereco</td></tr>
+      <tr><td><code>@NotEmpty</code></td><td>Nao nulo e nao vazio</td><td>String, List, Set</td><td>lista de itens</td></tr>
+      <tr><td><code>@Email</code></td><td>Formato valido de e-mail</td><td>String</td><td>email</td></tr>
+      <tr><td><code>@Min(n)</code></td><td>Valor numerico minimo n</td><td>int, long, BigDecimal</td><td>@Min(18) idade</td></tr>
+      <tr><td><code>@Max(n)</code></td><td>Valor numerico maximo n</td><td>int, long, BigDecimal</td><td>@Max(120) idade</td></tr>
+      <tr><td><code>@Size(min,max)</code></td><td>Tamanho entre min e max</td><td>String, colecoes</td><td>@Size(min=3,max=50)</td></tr>
+      <tr><td><code>@Pattern(regexp)</code></td><td>Expressao regular</td><td>String</td><td>@Pattern(regexp="\\d{8}") cep</td></tr>
+      <tr><td><code>@Past</code></td><td>Data no passado</td><td>LocalDate, LocalDateTime</td><td>data de nascimento</td></tr>
+      <tr><td><code>@Future</code></td><td>Data no futuro</td><td>LocalDate, LocalDateTime</td><td>data de consulta</td></tr>
+      <tr><td><code>@Valid</code></td><td>Propaga validacao para objeto aninhado</td><td>Objetos</td><td>endereco, itens de lista</td></tr>
+    </table>
+
+    <h3>O que acontece quando a validacao falha</h3>
+
+    <div class="diagrama"><pre><span class="cm">// Requisição enviada com nome vazio:</span>
+{
+  <span class="at">"nome"</span>: <span class="str">""</span>,
+  <span class="at">"email"</span>: <span class="str">"invalido-sem-arroba"</span>,
+  <span class="at">"especialidade"</span>: <span class="str">"CARDIOLOGIA"</span>,
+  <span class="at">"endereco"</span>: { ... }
+}
+
+<span class="cm">// Resposta automática do Spring: 400 Bad Request</span>
+{
+  <span class="at">"status"</span>: <span class="nm">400</span>,
+  <span class="at">"errors"</span>: [
+    { <span class="at">"field"</span>: <span class="str">"nome"</span>,  <span class="at">"message"</span>: <span class="str">"must not be blank"</span> },
+    { <span class="at">"field"</span>: <span class="str">"email"</span>, <span class="at">"message"</span>: <span class="str">"must be a well-formed email address"</span> }
+  ]
+}
+<span class="cm">// O método cadastrar() NÃO é executado. Nada é salvo no banco.</span></pre></div>
+
+    <div class="box box-aviso">
+      <strong>Dois @Valid necessarios para validar endereco aninhado</strong>
+      Para que as validacoes dentro de <code>DadosCadastroEndereco</code> funcionem, voce precisa de <code>@Valid</code> em dois lugares: (1) no campo <code>endereco</code> dentro do record <code>DadosCadastroMedico</code>, e (2) no parametro do metodo no Controller: <code>@RequestBody @Valid DadosCadastroMedico dados</code>. Faltando qualquer um deles, as validacoes do endereco sao silenciosamente ignoradas.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 8 ══════════════════════════════════ -->
+  <section id="s8">
+    <div class="section-title">
+      <div class="section-num">8</div>
+      <h2>Repository — Acesso ao Banco de Dados</h2>
+    </div>
+
+    <p>O <strong>Repository</strong> e a interface responsavel por acessar o banco de dados. Com o Spring Data JPA, voce nao precisa escrever SQL — basta criar uma interface que herda de <code>JpaRepository</code> e o Spring gera todos os metodos de consulta automaticamente, incluindo implementacoes completas com SQL otimizado.</p>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.medico;
+
+<span class="kw">import</span> org.springframework.data.jpa.repository.JpaRepository;
+<span class="kw">import</span> org.springframework.stereotype.Repository;
+
+<span class="an">@Repository</span>
+<span class="cm">// Marca a interface como um componente de acesso a dados.
+// Tecnicamente opcional — o Spring já detecta interfaces que herdam JpaRepository.
+// Mas é boa prática manter: documenta a intenção e habilita tradução de exceções
+// (ex: DataAccessException em vez de HibernateException)</span>
+
+<span class="kw">public interface</span> <span class="fn">MedicoRepository</span> <span class="kw">extends</span> JpaRepository&lt;Medico, Integer&gt; {
+<span class="cm">// ↑ Interface, não classe — o Spring cria a implementação em tempo de execução!
+//
+// JpaRepository recebe dois tipos genéricos:
+//   Medico   → o tipo da entidade que este repository gerencia
+//   Integer  → o tipo da chave primária (@Id) da entidade Medico
+//
+// Ao herdar JpaRepository, você ganha GRATUITAMENTE:
+//   save(), findAll(), findById(), deleteById(), getReferenceById(),
+//   existsById(), count(), findAll(Pageable), saveAll()...
+//
+// O Spring Data JPA usa um Proxy dinâmico para implementar esta interface.
+// Você nunca escreve "new MedicoRepositoryImpl()" — o Spring faz isso.</span>
+
+    <span class="cm">// Corpo vazio — tudo que precisamos já está em JpaRepository!</span>
+    <span class="cm">// Poderia adicionar métodos customizados aqui. Ex:</span>
+    <span class="cm">// List&lt;Medico&gt; findByEspecialidade(Especialidade especialidade);</span>
+    <span class="cm">// O Spring gera automaticamente o SQL: SELECT * FROM medicos WHERE especialidade = ?</span>
+}</pre></div>
+
+    <h3>Genericos JpaRepository: &lt;Medico, Integer&gt;</h3>
+
+    <div class="box box-azul">
+      <strong>O que significam os genericos?</strong>
+      <ul>
+        <li><strong>Primeiro tipo (Medico)</strong>: diz ao JpaRepository qual entidade ele gerencia. O Spring saberá que <code>findAll()</code> retorna <code>List&lt;Medico&gt;</code>, que <code>save()</code> aceita um <code>Medico</code> etc.</li>
+        <li><strong>Segundo tipo (Integer)</strong>: diz qual e o tipo da chave primaria. O <code>findById()</code> aceitara um <code>Integer</code>. O <code>deleteById()</code> tambem.</li>
+        <li>Para <code>PacienteRepository</code> seria <code>JpaRepository&lt;Paciente, Integer&gt;</code>. Para <code>ConsultaRepository</code>, <code>JpaRepository&lt;Consulta, Integer&gt;</code>.</li>
+      </ul>
+    </div>
+
+    <h3>Todos os metodos gerados automaticamente</h3>
+
+    <table>
+      <tr><th>Metodo Java</th><th>SQL gerado</th><th>Retorno</th><th>Uso no projeto</th></tr>
+      <tr><td><code>save(medico)</code></td><td>INSERT ou UPDATE</td><td>Medico (com id preenchido)</td><td>cadastrar(), agendar()</td></tr>
+      <tr><td><code>findAll()</code></td><td>SELECT * FROM medicos</td><td>List&lt;Medico&gt;</td><td>listarTodos(), listar()</td></tr>
+      <tr><td><code>findAll(pageable)</code></td><td>SELECT * LIMIT ? OFFSET ?</td><td>Page&lt;Medico&gt;</td><td>listarPorPagina()</td></tr>
+      <tr><td><code>findById(id)</code></td><td>SELECT * WHERE id = ?</td><td>Optional&lt;Medico&gt;</td><td>quando pode nao existir</td></tr>
+      <tr><td><code>getReferenceById(id)</code></td><td>Cria proxy — busca ao acessar</td><td>Medico (proxy)</td><td>atualizar(), excluir()</td></tr>
+      <tr><td><code>deleteById(id)</code></td><td>DELETE WHERE id = ?</td><td>void</td><td>excluir()</td></tr>
+      <tr><td><code>existsById(id)</code></td><td>SELECT 1 WHERE id = ?</td><td>boolean</td><td>verificar existencia</td></tr>
+      <tr><td><code>count()</code></td><td>SELECT COUNT(*)</td><td>long</td><td>total de registros</td></tr>
+      <tr><td><code>saveAll(list)</code></td><td>Multiplos INSERT</td><td>List&lt;Medico&gt;</td><td>importacao em massa</td></tr>
+    </table>
+
+    <h3>getReferenceById() vs findById() — diferenca critica</h3>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4>getReferenceById(id)</h4>
+        <ul>
+          <li>Retorna um <strong>proxy</strong> (objeto lazy)</li>
+          <li>Nao faz SELECT imediatamente</li>
+          <li>O SELECT so ocorre quando voce acessa um campo</li>
+          <li>Mais eficiente para atualizar e excluir</li>
+          <li>Lanca EntityNotFoundException se o id nao existir (ao acessar)</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4>findById(id)</h4>
+        <ul>
+          <li>Faz SELECT imediatamente</li>
+          <li>Retorna <code>Optional&lt;Medico&gt;</code></li>
+          <li>Voce pode verificar se existe: <code>.isPresent()</code></li>
+          <li>Mais seguro quando a existencia e incerta</li>
+          <li>Use quando precisar verificar se o registro existe antes de agir</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>@Autowired — Injecao de Dependencia</h3>
+
+    <div class="diagrama"><pre><span class="an">@RestController</span>
+<span class="kw">public class</span> <span class="fn">MedicoController</span> {
+
+    <span class="an">@Autowired</span>
+    <span class="cm">// Injeção de Dependência: em vez de você criar o objeto:
+    //     MedicoRepository repo = new MedicoRepository(); // ERRADO — é interface!
+    // O Spring cria a implementação e "injeta" aqui automaticamente.
+    //
+    // Como funciona:
+    // 1. @ComponentScan encontra MedicoRepository (marcado com @Repository)
+    // 2. Spring cria a implementação via proxy dinâmico
+    // 3. Spring detecta @Autowired no Controller
+    // 4. Spring injeta a instância criada automaticamente
+    //
+    // Benefício: baixo acoplamento. Se trocar MedicoRepository por outro,
+    // o Controller não precisa mudar nada.</span>
+    <span class="kw">private</span> MedicoRepository repository;
+}</pre></div>
+
+    <div class="box box-roxo">
+      <strong>O Spring Data JPA gera o SQL — voce nao precisa escrever</strong>
+      Quando voce chama <code>repository.findAll()</code>, o Hibernate gera <code>SELECT m.id, m.nome, m.email... FROM medicos m</code>. Quando chama <code>repository.save(medico)</code>, ele gera <code>INSERT INTO medicos (nome, email, crm...) VALUES (?, ?, ?...)</code> com os valores do objeto Java. Voce nunca escreve SQL manual — apenas chama metodos Java.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 9 ══════════════════════════════════ -->
+  <section id="s9">
+    <div class="section-title">
+      <div class="section-num">9</div>
+      <h2>MedicoController — CRUD Completo</h2>
+    </div>
+
+    <p>Agora que temos Entidade, DTOs e Repository, montamos o Controller com todas as operacoes CRUD. Cada metodo responde a um verbo HTTP diferente e usa um DTO diferente.</p>
+
+    <h3>Estrutura geral do Controller</h3>
+
+    <div class="diagrama"><pre><span class="an">@RestController</span>          <span class="cm">// registra como controller que retorna dados JSON</span>
+<span class="an">@RequestMapping</span>(<span class="str">"medicos"</span>) <span class="cm">// todos os endpoints começam com /medicos</span>
+<span class="kw">public class</span> <span class="fn">MedicoController</span> {
+
+    <span class="an">@Autowired</span>
+    <span class="kw">private</span> MedicoRepository repository;
+    <span class="cm">// Spring injeta automaticamente a implementação do repository</span>
+}</pre></div>
+
+    <h3>POST /medicos — Cadastrar medico</h3>
+
+    <div class="diagrama"><pre><span class="an">@PostMapping</span>
+<span class="cm">// Responde a: POST http://localhost:8080/medicos
+// Usado para CRIAR um novo recurso</span>
+
+<span class="an">@Transactional</span>
+<span class="cm">// Abre uma transação de banco de dados antes de executar o método.
+// Se o método terminar sem exceção → COMMIT (confirmação no banco).
+// Se ocorrer uma exceção → ROLLBACK (desfaz tudo).
+// Obrigatório no cadastrar: garante que o INSERT seja confirmado.</span>
+
+<span class="kw">public void</span> <span class="fn">cadastrar</span>(<span class="an">@RequestBody</span> <span class="an">@Valid</span> DadosCadastroMedico dados) {
+    <span class="cm">// @RequestBody: diz ao Spring para ler o JSON do corpo da requisição
+    //              e desserializar para DadosCadastroMedico
+    // @Valid:      ativa a Bean Validation — campos @NotBlank etc. são verificados</span>
+
+    repository.<span class="fn">save</span>(<span class="kw">new</span> <span class="fn">Medico</span>(dados));
+    <span class="cm">// new Medico(dados): chama o construtor especial que converte DTO → Entidade
+    // repository.save(): gera INSERT INTO medicos (nome, email...) VALUES (?, ?...)</span>
+}
+<span class="cm">// JSON para teste no Insomnia:
+// POST /medicos
+// { "nome": "Dr. Ana", "email": "ana@clinic.com", "crm": "654321",
+//   "especialidade": "GINECOLOGIA",
+//   "endereco": { "logradouro": "Av. Brasil", "bairro": "Centro",
+//                 "cep": "01001000", "cidade": "SP", "uf": "SP" } }</span></pre></div>
+
+    <h3>GET /medicos/todos — Listar todos (retorna entidade bruta)</h3>
+
+    <div class="diagrama"><pre><span class="an">@GetMapping</span>(<span class="str">"todos"</span>)
+<span class="cm">// Responde a: GET http://localhost:8080/medicos/todos</span>
+
+<span class="kw">public</span> List&lt;Medico&gt; <span class="fn">listarTodos</span>() {
+    <span class="kw">return</span> repository.<span class="fn">findAll</span>();
+    <span class="cm">// ⚠️ Retorna a entidade Medico diretamente — má prática!
+    // Problemas:
+    // 1. Expõe campos internos (ativo) ao cliente
+    // 2. Se houver @ManyToOne, pode causar LazyInitializationException
+    // 3. Serialização recursiva infinita em relacionamentos bidirecionais
+    // Use apenas para depuração. Em produção, use sempre um DTO de listagem.</span>
+}</pre></div>
+
+    <h3>GET /medicos/listar — Listar com Stream e DTO</h3>
+
+    <div class="diagrama"><pre><span class="an">@GetMapping</span>(<span class="str">"listar"</span>)
+<span class="cm">// Responde a: GET http://localhost:8080/medicos/listar
+// Sem paginação — retorna todos de uma vez (ruim para grandes volumes)</span>
+
+<span class="kw">public</span> List&lt;DadosListagemMedico&gt; <span class="fn">listar</span>() {
+    <span class="kw">return</span> repository.<span class="fn">findAll</span>()
+                      .<span class="fn">stream</span>()
+                      <span class="cm">// .stream() → transforma List&lt;Medico&gt; em um fluxo de dados</span>
+                      .<span class="fn">map</span>(DadosListagemMedico::<span class="kw">new</span>)
+                      <span class="cm">// .map() → para cada Medico no fluxo, cria um DadosListagemMedico
+                      // DadosListagemMedico::new é uma referência ao construtor do record</span>
+                      .<span class="fn">toList</span>();
+                      <span class="cm">// .toList() → coleta todos os elementos em uma List imutável</span>
+}
+<span class="cm">// Resultado: List&lt;DadosListagemMedico&gt; — só id, nome, email, crm, especialidade.
+// Sem endereço completo, sem campo ativo — apenas o que o cliente precisa ver.</span></pre></div>
+
+    <h3>GET /medicos — Listar com paginacao</h3>
+
+    <div class="diagrama"><pre><span class="an">@GetMapping</span>
+<span class="cm">// Responde a: GET http://localhost:8080/medicos
+// Aceita parâmetros: ?page=0&amp;size=10&amp;sort=nome,asc</span>
+
+<span class="kw">public</span> Page&lt;DadosListagemMedico&gt; <span class="fn">listarPorPagina</span>(Pageable paginacao) {
+    <span class="cm">// Pageable: o Spring preenche automaticamente com os parâmetros da URL.
+    //   GET /medicos?page=1&amp;size=5 → paginacao = {page:1, size:5}
+    //   GET /medicos?sort=nome,desc → ordena por nome decrescente
+    // Se não passar parâmetros: page=0, size=20 (padrões do Spring)</span>
+
+    <span class="kw">return</span> repository.<span class="fn">findAll</span>(paginacao)
+                      <span class="cm">// findAll(Pageable) gera: SELECT * FROM medicos LIMIT ? OFFSET ?</span>
+                      .<span class="fn">map</span>(DadosListagemMedico::<span class="kw">new</span>);
+                      <span class="cm">// Page tem .map() nativo — não precisa de .stream()
+                      // Converte cada Medico da página em DadosListagemMedico</span>
+}
+<span class="cm">// Resposta JSON inclui: content[], totalElements, totalPages, size, number...</span></pre></div>
+
+    <h3>PUT /medicos — Atualizar medico</h3>
+
+    <div class="diagrama"><pre><span class="an">@PutMapping</span>
+<span class="cm">// Responde a: PUT http://localhost:8080/medicos
+// Usado para ATUALIZAR um recurso existente</span>
+
+<span class="an">@Transactional</span>
+<span class="cm">// ESSENCIAL aqui: sem @Transactional, o dirty checking não funciona.
+// O Hibernate precisa de uma transação ativa para detectar mudanças
+// e gerar o UPDATE automaticamente</span>
+
+<span class="kw">public void</span> <span class="fn">atualizar</span>(<span class="an">@RequestBody</span> DadosAtualizacaoMedico dados) {
+
+    <span class="kw">var</span> medico = repository.<span class="fn">getReferenceById</span>(dados.<span class="fn">id</span>());
+    <span class="cm">// var: palavra-chave do Java 10+ para inferência de tipo.
+    //      var medico = ... equivale a Medico medico = ...
+    //      O compilador Java infere o tipo pelo lado direito.
+    //
+    // getReferenceById(dados.id()): retorna um proxy do Medico com o id informado.
+    //   Não faz SELECT ainda — o SELECT ocorre ao acessar os campos.
+    //   Se o id não existir, lança EntityNotFoundException ao acessar.</span>
+
+    medico.<span class="fn">atualizarInformacoes</span>(dados);
+    <span class="cm">// Chama o método da entidade que atualiza os campos com null-check.
+    // O Hibernate monitora o objeto medico dentro da transação (@Transactional).
+    // Ao detectar que os campos mudaram (dirty checking), gera automaticamente:
+    // UPDATE medicos SET nome=?, email=? WHERE id=?
+    // NÃO precisa chamar repository.save() aqui!</span>
+}
+<span class="cm">// JSON para teste: PUT /medicos
+// { "id": 1, "nome": "Dr. Joao Atualizado" }
+// Só envie os campos que quer alterar — null não sobrescreve</span></pre></div>
+
+    <h3>DELETE /medicos/{id} — Excluir medico</h3>
+
+    <div class="diagrama"><pre><span class="an">@DeleteMapping</span>(<span class="str">"/{id}"</span>)
+<span class="cm">// Responde a: DELETE http://localhost:8080/medicos/5
+// {id} é uma variável na URL — capturada pelo @PathVariable</span>
+
+<span class="an">@Transactional</span>
+<span class="kw">public void</span> <span class="fn">excluir</span>(<span class="an">@PathVariable</span> Integer id) {
+    <span class="cm">// @PathVariable: extrai o {id} da URL e injeta no parâmetro.
+    // DELETE /medicos/5 → id = 5
+    // O nome {id} na URL DEVE ser igual ao nome do parâmetro (id)</span>
+
+    repository.<span class="fn">deleteById</span>(id);
+    <span class="cm">// Gera: DELETE FROM medicos WHERE id = ?
+    // Exclusão física — o registro é removido permanentemente do banco.
+    // Ver Seção 13 para exclusão lógica (alternativa recomendada)</span>
+}
+<span class="cm">// Teste no Insomnia: DELETE http://localhost:8080/medicos/5</span></pre></div>
+
+    <h3>O que e @Transactional — explicacao profunda</h3>
+
+    <div class="box box-azul">
+      <strong>@Transactional na pratica — dirty checking</strong>
+      <ul>
+        <li>Uma <strong>transacao</strong> e uma unidade atomica de trabalho no banco: ou tudo acontece, ou nada acontece.</li>
+        <li>O <strong>dirty checking</strong> e um mecanismo do Hibernate: quando uma entidade e carregada dentro de uma transacao (@Transactional), o Hibernate tira um "snapshot" do estado inicial. Ao final da transacao, ele compara o estado atual com o snapshot e gera automaticamente os UPDATE necessarios.</li>
+        <li>Por isso no <code>atualizar()</code> nao chamamos <code>save()</code>: o Hibernate detecta que <code>medico.nome</code> mudou e gera o UPDATE sozinho.</li>
+        <li>Sem @Transactional: o Hibernate nao gerencia o ciclo de vida da entidade, o dirty checking nao funciona, e voce precisaria chamar <code>save()</code> explicitamente.</li>
+      </ul>
+    </div>
+
+    <h3>Resumo dos endpoints do MedicoController</h3>
+
+    <table>
+      <tr><th>Metodo HTTP</th><th>URL</th><th>Metodo Java</th><th>Descricao</th></tr>
+      <tr><td>POST</td><td>/medicos</td><td>cadastrar()</td><td>Cadastra novo medico</td></tr>
+      <tr><td>GET</td><td>/medicos/todos</td><td>listarTodos()</td><td>Lista todos (entidade bruta)</td></tr>
+      <tr><td>GET</td><td>/medicos/listar</td><td>listar()</td><td>Lista com DTO (sem paginacao)</td></tr>
+      <tr><td>GET</td><td>/medicos?page=0&amp;size=10</td><td>listarPorPagina()</td><td>Lista paginada com DTO</td></tr>
+      <tr><td>PUT</td><td>/medicos</td><td>atualizar()</td><td>Atualiza dados (id no body)</td></tr>
+      <tr><td>DELETE</td><td>/medicos/{id}</td><td>excluir()</td><td>Exclui por id na URL</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 10 ══════════════════════════════════ -->
+  <section id="s10">
+    <div class="section-title">
+      <div class="section-num">10</div>
+      <h2>DadosListagemMedico — Stream API explicada</h2>
+    </div>
+
+    <p>O <code>DadosListagemMedico</code> e o DTO retornado nos endpoints de listagem GET. Ele contem apenas os campos relevantes para exibicao — sem endereço completo, sem campo <code>ativo</code>, sem informacoes desnecessarias. A conversao de <code>List&lt;Medico&gt;</code> para <code>List&lt;DadosListagemMedico&gt;</code> usa a <strong>Stream API</strong> do Java.</p>
+
+    <h3>DadosListagemMedico — linha por linha</h3>
+
+    <div class="diagrama"><pre><span class="kw">public record</span> <span class="fn">DadosListagemMedico</span>(
+    Integer id,               <span class="cm">// id do médico — necessário para operações futuras (PUT, DELETE)</span>
+    String nome,              <span class="cm">// nome para exibição na lista</span>
+    String email,             <span class="cm">// contato</span>
+    String crm,               <span class="cm">// identificação profissional</span>
+    Especialidade especialidade <span class="cm">// filtro/agrupamento por especialidade</span>
+    <span class="cm">// ⚠️ Sem: telefone, ativo, endereço completo — não necessários na listagem</span>
+) {
+    <span class="cm">// Construtor de conversão: recebe uma Entidade Medico e popula o record</span>
+    <span class="kw">public</span> <span class="fn">DadosListagemMedico</span>(Medico medico) {
+        <span class="kw">this</span>(
+            medico.<span class="fn">getId</span>(),
+            medico.<span class="fn">getNome</span>(),
+            medico.<span class="fn">getEmail</span>(),
+            medico.<span class="fn">getCrm</span>(),
+            medico.<span class="fn">getEspecialidade</span>()
+        );
+        <span class="cm">// this(...) chama o construtor canônico do record com todos os campos.
+        // medico.getNome() usa o getter gerado pelo Lombok @Getter na entidade.</span>
+    }
+}</pre></div>
+
+    <h3>Stream API — o que e um Stream?</h3>
+
+    <p>Um <strong>Stream</strong> e um fluxo de dados que pode ser processado de forma declarativa (descrevendo O QUE fazer, nao COMO). E como uma esteira industrial: os dados entram de um lado, passam por operacoes intermediarias (map, filter, sorted) e saem do outro lado coletados (toList, toSet, toMap).</p>
+
+    <div class="diagrama"><pre><span class="cm">// ── Versão COM Stream API (forma do projeto) ────────────────────────</span>
+<span class="kw">return</span> repository.<span class="fn">findAll</span>()          <span class="cm">// 1. List&lt;Medico&gt; do banco</span>
+                  .<span class="fn">stream</span>()           <span class="cm">// 2. transforma em Stream&lt;Medico&gt;</span>
+                  .<span class="fn">map</span>(DadosListagemMedico::<span class="kw">new</span>) <span class="cm">// 3. converte cada Medico em DadosListagemMedico</span>
+                  .<span class="fn">toList</span>();           <span class="cm">// 4. coleta em List&lt;DadosListagemMedico&gt;</span>
+
+<span class="cm">// ── Versão SEM Stream (equivalente, mais verboso) ────────────────────</span>
+List&lt;Medico&gt; medicos = repository.<span class="fn">findAll</span>();
+List&lt;DadosListagemMedico&gt; resultado = <span class="kw">new</span> ArrayList&lt;&gt;();
+<span class="kw">for</span> (Medico medico : medicos) {
+    DadosListagemMedico dto = <span class="kw">new</span> <span class="fn">DadosListagemMedico</span>(medico);
+    resultado.<span class="fn">add</span>(dto);
+}
+<span class="kw">return</span> resultado;
+<span class="cm">// As duas versões fazem EXATAMENTE a mesma coisa.
+// A versão Stream é mais legível e menos propensa a erros.</span></pre></div>
+
+    <h3>Cada operacao do Stream explicada</h3>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">Passo 1</div>
+        <h4>.stream()</h4>
+        <p>Transforma a <code>List&lt;Medico&gt;</code> em um <code>Stream&lt;Medico&gt;</code>. Nenhum dado e processado ainda — e so uma preparacao para as operacoes seguintes. Streams sao lazy: so processam quando uma operacao terminal e chamada.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">Passo 2</div>
+        <h4>.map(funcao)</h4>
+        <p>Operacao intermediaria: transforma cada elemento do stream aplicando a funcao. <code>map(DadosListagemMedico::new)</code> converte cada <code>Medico</code> em <code>DadosListagemMedico</code>. O stream resultante e <code>Stream&lt;DadosListagemMedico&gt;</code>.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">Passo 3</div>
+        <h4>.toList()</h4>
+        <p>Operacao terminal: aciona o processamento de tudo e coleta os elementos em uma <code>List</code> imutavel. Sem uma operacao terminal, o stream nunca executa. Disponivel desde Java 16.</p>
+      </div>
+    </div>
+
+    <h3>O que e uma referencia de metodo (::new)?</h3>
+
+    <div class="diagrama"><pre><span class="cm">// Referência de método: uma forma concisa de referenciar um método/construtor existente</span>
+
+<span class="cm">// DadosListagemMedico::new  →  referência ao CONSTRUTOR do record</span>
+<span class="cm">// Equivale à lambda: medico -&gt; new DadosListagemMedico(medico)</span>
+
+.<span class="fn">map</span>(DadosListagemMedico::<span class="kw">new</span>)
+<span class="cm">// O mesmo que:</span>
+.<span class="fn">map</span>(medico -&gt; <span class="kw">new</span> <span class="fn">DadosListagemMedico</span>(medico))
+
+<span class="cm">// Outros exemplos de referências de método:</span>
+<span class="cm">// String::toUpperCase    → s -&gt; s.toUpperCase()</span>
+<span class="cm">// System.out::println   → s -&gt; System.out.println(s)</span>
+<span class="cm">// Integer::parseInt     → s -&gt; Integer.parseInt(s)</span></pre></div>
+
+    <h3>Outras operacoes do Stream que voce pode usar</h3>
+
+    <div class="diagrama"><pre><span class="cm">// filter() — filtra elementos que atendem a condição</span>
+repository.<span class="fn">findAll</span>().<span class="fn">stream</span>()
+    .<span class="fn">filter</span>(m -&gt; m.<span class="fn">getAtivo</span>())  <span class="cm">// só médicos ativos</span>
+    .<span class="fn">map</span>(DadosListagemMedico::<span class="kw">new</span>)
+    .<span class="fn">toList</span>();
+
+<span class="cm">// sorted() — ordena</span>
+.<span class="fn">sorted</span>((a, b) -&gt; a.<span class="fn">getNome</span>().<span class="fn">compareTo</span>(b.<span class="fn">getNome</span>()))
+
+<span class="cm">// collect(Collectors.toList()) — alternativa mais antiga a .toList()</span>
+.<span class="fn">collect</span>(Collectors.<span class="fn">toList</span>())  <span class="cm">// retorna List mutável</span>
+<span class="cm">// .toList() retorna List imutável (Java 16+)</span></pre></div>
+
+    <h3>Exemplo de resposta JSON da listagem</h3>
+
+    <div class="diagrama"><pre><span class="cm">// GET http://localhost:8080/medicos/listar</span>
+[
+  {
+    <span class="at">"id"</span>: <span class="nm">1</span>,
+    <span class="at">"nome"</span>: <span class="str">"Dr. Joao Silva"</span>,
+    <span class="at">"email"</span>: <span class="str">"joao@clinic.com"</span>,
+    <span class="at">"crm"</span>: <span class="str">"123456"</span>,
+    <span class="at">"especialidade"</span>: <span class="str">"CARDIOLOGIA"</span>
+  },
+  {
+    <span class="at">"id"</span>: <span class="nm">2</span>,
+    <span class="at">"nome"</span>: <span class="str">"Dra. Ana Costa"</span>,
+    <span class="at">"email"</span>: <span class="str">"ana@clinic.com"</span>,
+    <span class="at">"crm"</span>: <span class="str">"654321"</span>,
+    <span class="at">"especialidade"</span>: <span class="str">"GINECOLOGIA"</span>
+  }
+]
+<span class="cm">// Campos ausentes: telefone, ativo, endereço — protegidos pelo DTO</span></pre></div>
+  </section>
+
+
+
+  <!-- ═══════════════════════ SEÇÃO 11 ══════════════════════════════════ -->
+  <section id="s11">
+    <div class="section-title">
+      <div class="section-num">11</div>
+      <h2>DadosAtualizacaoMedico — Atualizacao Parcial</h2>
+    </div>
+
+    <p>A atualizacao parcial permite que o cliente envie <strong>apenas os campos que deseja alterar</strong>. Os campos que nao vierem no JSON chegam como <code>null</code> no DTO e sao ignorados — sem sobrescrever dados existentes no banco.</p>
+
+    <h3>DadosAtualizacaoMedico — o DTO do PUT</h3>
+
+    <div class="diagrama"><pre><span class="kw">public record</span> <span class="fn">DadosAtualizacaoMedico</span>(
+
+    Integer id,
+    <span class="cm">// O id é OBRIGATÓRIO: o Controller precisa saber qual médico atualizar.
+    // Diferente do cadastro (POST), o id vem no BODY do PUT, não na URL.
+    // Alternativa: usar PUT /medicos/{id} com @PathVariable (igualmente válido)</span>
+
+    String nome,
+    <span class="cm">// Opcional: se null no JSON, o campo nome do médico não é alterado</span>
+
+    String email,
+    <span class="cm">// Opcional: pode atualizar só o email sem tocar no nome</span>
+
+    DadosCadastroEndereco endereco
+    <span class="cm">// Opcional: se null, o endereço não é tocado.
+    // Se enviado, os campos não-null dentro do endereco são atualizados.
+    // Usa o mesmo DTO de cadastro (DadosCadastroEndereco) para simplificar.
+    // Nota: telefone e crm NÃO aparecem aqui — não são atualizáveis neste projeto</span>
+
+) { }</pre></div>
+
+    <h3>atualizarInformacoes() — verificacao de null em cada campo</h3>
+
+    <div class="diagrama"><pre><span class="cm">// Na entidade Medico.java:</span>
+<span class="kw">public void</span> <span class="fn">atualizarInformacoes</span>(DadosAtualizacaoMedico dados) {
+
+    <span class="kw">if</span> (dados.<span class="fn">nome</span>() != <span class="kw">null</span>) {
+        <span class="kw">this</span>.nome = dados.<span class="fn">nome</span>();
+        <span class="cm">// Só atualiza o nome se ele veio no JSON.
+        // Se "nome" não está no JSON → dados.nome() retorna null → if falso → campo ignorado
+        // Se "nome": "Dr. Novo" está no JSON → dados.nome() retorna "Dr. Novo" → atualiza</span>
+    }
+
+    <span class="kw">if</span> (dados.<span class="fn">email</span>() != <span class="kw">null</span>) {
+        <span class="kw">this</span>.email = dados.<span class="fn">email</span>();
+        <span class="cm">// Mesma lógica: só atualiza se o email vier no JSON</span>
+    }
+
+    <span class="kw">if</span> (dados.<span class="fn">endereco</span>() != <span class="kw">null</span>) {
+        <span class="kw">this</span>.endereco.<span class="fn">atualizarInformacoes</span>(dados.<span class="fn">endereco</span>());
+        <span class="cm">// Se o objeto endereco vier no JSON, delega a atualização para
+        // o método atualizarInformacoes() da classe Endereco,
+        // que fará null-check campo por campo dentro do endereço também</span>
+    }
+    <span class="cm">// Ao final: o @Transactional no Controller detecta quais campos mudaram
+    // (dirty checking) e gera apenas: UPDATE medicos SET nome=? WHERE id=?
+    // Campos não alterados NÃO aparecem no UPDATE</span>
+}</pre></div>
+
+    <h3>Exemplos de JSON para atualizacao parcial</h3>
+
+    <div class="diagrama"><pre><span class="cm">// ── Atualizar apenas o nome ─────────────────────────────────────────</span>
+<span class="cm">// PUT /medicos</span>
+{ <span class="at">"id"</span>: <span class="nm">1</span>, <span class="at">"nome"</span>: <span class="str">"Dr. Joao Atualizado"</span> }
+<span class="cm">// SQL gerado: UPDATE medicos SET nome='Dr. Joao Atualizado' WHERE id=1
+// email e endereco: null no DTO → não alterados</span>
+
+<span class="cm">// ── Atualizar apenas o endereço ─────────────────────────────────────</span>
+<span class="cm">// PUT /medicos</span>
+{
+  <span class="at">"id"</span>: <span class="nm">1</span>,
+  <span class="at">"endereco"</span>: {
+    <span class="at">"cidade"</span>: <span class="str">"Rio de Janeiro"</span>,
+    <span class="at">"uf"</span>: <span class="str">"RJ"</span>
+  }
+}
+<span class="cm">// SQL: UPDATE medicos SET cidade='Rio de Janeiro', uf='RJ' WHERE id=1
+// Outros campos do endereço: null → não alterados</span>
+
+<span class="cm">// ── Atualizar tudo ──────────────────────────────────────────────────</span>
+<span class="cm">// PUT /medicos</span>
+{
+  <span class="at">"id"</span>: <span class="nm">1</span>,
+  <span class="at">"nome"</span>: <span class="str">"Dr. Joao"</span>,
+  <span class="at">"email"</span>: <span class="str">"novoemail@clinic.com"</span>,
+  <span class="at">"endereco"</span>: {
+    <span class="at">"logradouro"</span>: <span class="str">"Rua Nova"</span>, <span class="at">"bairro"</span>: <span class="str">"Jardins"</span>,
+    <span class="at">"cep"</span>: <span class="str">"01400000"</span>, <span class="at">"cidade"</span>: <span class="str">"Sao Paulo"</span>, <span class="at">"uf"</span>: <span class="str">"SP"</span>
+  }
+}
+<span class="cm">// SQL: UPDATE medicos SET nome=?, email=?, logradouro=?, bairro=?,
+//      cep=?, cidade=?, uf=? WHERE id=1</span></pre></div>
+
+    <h3>Como o dirty checking funciona no PUT</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>@Transactional abre uma transacao</h4>
+          <p>Antes de executar o metodo <code>atualizar()</code>, o Spring abre uma transacao de banco. O Hibernate comeca a monitorar os objetos carregados.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>getReferenceById() carrega o Medico</h4>
+          <p>O Hibernate faz SELECT do medico com o id informado e tira um snapshot do estado original: nome="Dr. Joao Antigo", email="antigo@clinic.com".</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>atualizarInformacoes() modifica os campos</h4>
+          <p>O metodo altera <code>this.nome = "Dr. Joao Novo"</code>. O objeto Java foi modificado. O banco ainda tem o valor antigo.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Fim do metodo: @Transactional faz flush</h4>
+          <p>O Hibernate compara o estado atual com o snapshot. Detecta que <code>nome</code> mudou. Gera automaticamente: <code>UPDATE medicos SET nome=? WHERE id=?</code>. Faz COMMIT.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="box box-info">
+      <strong>Por que verificar != null antes de atualizar?</strong>
+      Quando o cliente envia <code>PUT /medicos</code> com <code>&#123;"id": 1, "nome": "Dr. Novo"&#125;</code>, o campo <code>email</code> nao esta no JSON. O Jackson preenche o campo <code>email</code> do record com <code>null</code>. Se voce fizesse <code>this.email = dados.email()</code> sem verificar null, o email do banco seria sobrescrito com null — apagando um dado que nao devia mudar. O null-check evita esse problema.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 12 ══════════════════════════════════ -->
+  <section id="s12">
+    <div class="section-title">
+      <div class="section-num">12</div>
+      <h2>Endereco — @Embeddable e @Embedded</h2>
+    </div>
+
+    <p>O endereco poderia ser uma tabela separada (com chave estrangeira). Mas no VollMed, ele e <strong>embutido</strong> diretamente nas tabelas de medicos e pacientes. As anotacoes <code>@Embeddable</code> e <code>@Embedded</code> fazem isso sem necessidade de JOIN.</p>
+
+    <h3>Endereco.java — linha por linha</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.endereco;
+
+<span class="an">@Getter</span>
+<span class="an">@Setter</span>
+<span class="an">@AllArgsConstructor</span>
+<span class="an">@NoArgsConstructor</span>
+<span class="cm">// Mesmas anotacoes Lombok da entidade: getters, setters, construtores.
+// @NoArgsConstructor é necessário porque @Embeddable também é instanciado
+// pelo JPA via reflexão ao ler do banco</span>
+
+<span class="an">@Embeddable</span>
+<span class="cm">// JPA: marca esta classe como "embutível".
+// Isso significa que os campos desta classe podem ser incorporados
+// diretamente na tabela de qualquer entidade que usar @Embedded.
+// Endereco NÃO é uma entidade — não tem @Entity, não tem @Id,
+// não tem tabela própria no banco de dados.</span>
+
+<span class="kw">public class</span> <span class="fn">Endereco</span> {
+
+    <span class="kw">private</span> String logradouro; <span class="cm">// → coluna "logradouro" na tabela pai (medicos ou pacientes)</span>
+    <span class="kw">private</span> String bairro;     <span class="cm">// → coluna "bairro"</span>
+    <span class="kw">private</span> String cep;        <span class="cm">// → coluna "cep"</span>
+    <span class="kw">private</span> String complemento;<span class="cm">// → coluna "complemento" (pode ser null)</span>
+    <span class="kw">private</span> String cidade;     <span class="cm">// → coluna "cidade"</span>
+    <span class="kw">private</span> String uf;         <span class="cm">// → coluna "uf"</span>
+
+    <span class="cm">// ── Construtor de conversão: DTO → Embeddable ────────────────────</span>
+    <span class="kw">public</span> <span class="fn">Endereco</span>(DadosCadastroEndereco dados) {
+        <span class="kw">this</span>.logradouro = dados.<span class="fn">logradouro</span>();
+        <span class="kw">this</span>.bairro = dados.<span class="fn">bairro</span>();
+        <span class="kw">this</span>.cep = dados.<span class="fn">cep</span>();
+        <span class="kw">this</span>.complemento = dados.<span class="fn">complemento</span>();
+        <span class="kw">this</span>.cidade = dados.<span class="fn">cidade</span>();
+        <span class="kw">this</span>.uf = dados.<span class="fn">uf</span>();
+        <span class="cm">// Converte DadosCadastroEndereco (DTO imutável) em Endereco (objeto mutável)</span>
+    }
+
+    <span class="cm">// ── Atualizacao parcial do endereco ─────────────────────────────</span>
+    <span class="kw">public void</span> <span class="fn">atualizarInformacoes</span>(DadosCadastroEndereco dados) {
+        <span class="kw">if</span> (dados.<span class="fn">logradouro</span>() != <span class="kw">null</span>) <span class="kw">this</span>.logradouro = dados.<span class="fn">logradouro</span>();
+        <span class="kw">if</span> (dados.<span class="fn">bairro</span>() != <span class="kw">null</span>)     <span class="kw">this</span>.bairro = dados.<span class="fn">bairro</span>();
+        <span class="kw">if</span> (dados.<span class="fn">cep</span>() != <span class="kw">null</span>)       <span class="kw">this</span>.cep = dados.<span class="fn">cep</span>();
+        <span class="kw">if</span> (dados.<span class="fn">complemento</span>() != <span class="kw">null</span>) <span class="kw">this</span>.complemento = dados.<span class="fn">complemento</span>();
+        <span class="kw">if</span> (dados.<span class="fn">cidade</span>() != <span class="kw">null</span>)   <span class="kw">this</span>.cidade = dados.<span class="fn">cidade</span>();
+        <span class="kw">if</span> (dados.<span class="fn">uf</span>() != <span class="kw">null</span>)       <span class="kw">this</span>.uf = dados.<span class="fn">uf</span>();
+        <span class="cm">// Null-check campo por campo: permite atualizar só cidade sem tocar CEP, bairro etc.</span>
+    }
+}</pre></div>
+
+    <h3>Como @Embedded usa a classe Endereco em Medico</h3>
+
+    <div class="diagrama"><pre><span class="an">@Entity</span>
+<span class="an">@Table</span>(<span class="at">name</span> = <span class="str">"medicos"</span>)
+<span class="kw">public class</span> <span class="fn">Medico</span> {
+    <span class="cm">// ... outros campos (id, nome, email, crm, ativo, especialidade) ...</span>
+
+    <span class="an">@Embedded</span>
+    <span class="cm">// JPA: inclui todos os campos da classe Endereco (@Embeddable)
+    // diretamente nesta tabela "medicos".
+    // Resultado: as colunas logradouro, bairro, cep, complemento, cidade, uf
+    // aparecem DENTRO da tabela "medicos" — sem JOIN necessário.
+    //
+    // Equivalente a escrever cada campo de Endereco diretamente na entidade Medico,
+    // mas com código reutilizável — Paciente também usa @Embedded Endereco</span>
+    <span class="kw">private</span> Endereco endereco;
+}</pre></div>
+
+    <h3>Como fica a tabela medicos no banco</h3>
+
+    <div class="tree">
+<span class="dir">Tabela: medicos</span>  (resultado de @Embedded Endereco)
+┌────┬──────────────────┬───────────────────────┬───────────────┬──────────────┐
+│ id │ nome             │ email                 │ especialidade │ crm          │
+├────┼──────────────────┼───────────────────────┼───────────────┼──────────────┤
+│  1 │ Dr. Joao Silva   │ joao@clinic.com       │ CARDIOLOGIA   │ 123456       │
+├────┼──────────┬───────┼──────────────┬────────┼───────────────┴──────────────┤
+│    │logradouro│bairro │ cep          │ cidade │ uf │ complemento │ ativo      │
+├────┼──────────┼───────┼──────────────┼────────┼────┼─────────────┼────────────┤
+│  1 │Rua Flores│Centro │ 01001000     │ SP     │ SP │ Sala 202    │ true       │
+└────┴──────────┴───────┴──────────────┴────────┴────┴─────────────┴────────────┘
+Todos na mesma tabela "medicos" — sem tabela "enderecos" separada!
+    </div>
+
+    <h3>@Embeddable vs @OneToOne — comparacao</h3>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4>@Embeddable + @Embedded (projeto VollMed)</h4>
+        <ul>
+          <li><strong>Uma tabela:</strong> medicos (com colunas de endereço)</li>
+          <li>Sem JOIN: consulta mais simples e rapida</li>
+          <li>Endereco so existe vinculado a um pai (Medico ou Paciente)</li>
+          <li>Ideal quando endereco e parte do mesmo conceito</li>
+          <li>Reutilizavel: Paciente tambem usa o mesmo @Embeddable</li>
+          <li>Menos flexivel: nao tem id proprio, nao pode ser consultado sozinho</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4>@OneToOne com tabela separada (alternativa)</h4>
+        <ul>
+          <li><strong>Duas tabelas:</strong> medicos + enderecos</li>
+          <li>FK: medicos.endereco_id → enderecos.id</li>
+          <li>Precisa de JOIN nas consultas</li>
+          <li>Endereco tem id proprio — pode ser consultado sozinho</li>
+          <li>Mais flexivel: um endereco pode ter historico de mudancas</li>
+          <li>Mais complexo: mais tabelas, mais codigo, mais JOIN</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="box box-dica">
+      <strong>Quando usar @Embeddable?</strong>
+      Use @Embeddable quando o objeto embutido nao faz sentido existir de forma independente. Um endereco de medico so existe porque o medico existe. Um endeco de paciente so existe porque o paciente existe. Eles nao tem vida propria. Neste caso, @Embeddable e a escolha correta e mais simples. Se o endereco pudesse ser compartilhado entre multiplas entidades ou tivesse historico de versoes, ai valeria @OneToOne.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 13 ══════════════════════════════════ -->
+  <section id="s13">
+    <div class="section-title">
+      <div class="section-num">13</div>
+      <h2>Exclusao Logica vs Exclusao Fisica</h2>
+    </div>
+
+    <p>Existem duas formas de "excluir" um registro em sistemas de banco de dados. O SistemaVollMed implementa ambas — a fisica esta ativa e a logica esta comentada como alternativa recomendada para producao.</p>
+
+    <h3>Exclusao Fisica — deleteById()</h3>
+
+    <div class="diagrama"><pre><span class="cm">// ── EXCLUSÃO FÍSICA — remove o registro para sempre ─────────────────</span>
+<span class="an">@DeleteMapping</span>(<span class="str">"/{id}"</span>)
+<span class="cm">// URL: DELETE http://localhost:8080/medicos/5
+// O {id} na URL é capturado pelo @PathVariable</span>
+
+<span class="an">@Transactional</span>
+<span class="cm">// Necessário para garantir que o DELETE seja commitado</span>
+
+<span class="kw">public void</span> <span class="fn">excluir</span>(<span class="an">@PathVariable</span> Integer id) {
+    <span class="cm">// @PathVariable Integer id: extrai o valor {id} da URL.
+    // DELETE /medicos/5 → id = 5</span>
+
+    repository.<span class="fn">deleteById</span>(id);
+    <span class="cm">// Gera: DELETE FROM medicos WHERE id = 5
+    //
+    // ⚠️ Problema: se existirem consultas com este médico,
+    // o DELETE viola a FK e lança exceção.
+    // O dado some para sempre — não pode ser recuperado.
+    // Em sistemas médicos, isso é problemático: perde histórico de consultas.</span>
+}</pre></div>
+
+    <h3>Exclusao Logica — ativo = false</h3>
+
+    <div class="diagrama"><pre><span class="cm">// ── EXCLUSÃO LÓGICA — oculta o registro sem apagá-lo ────────────────</span>
+<span class="cm">// (versão comentada no projeto — seria a alternativa recomendada)</span>
+
+<span class="cm">// @DeleteMapping("/{id}")</span>
+<span class="cm">// @Transactional</span>
+<span class="cm">// public void alterarStatus(@PathVariable Integer id) {</span>
+<span class="cm">//</span>
+<span class="cm">//     var medico = repository.getReferenceById(id);</span>
+<span class="cm">//     // Busca o médico — getReferenceById() não faz SELECT imediato (lazy proxy)</span>
+<span class="cm">//</span>
+<span class="cm">//     medico.exclusaoLogica();</span>
+<span class="cm">//     // Chama o método da entidade que muda ativo = false</span>
+<span class="cm">//     // @Transactional detecta a mudança (dirty checking) e gera:</span>
+<span class="cm">//     // UPDATE medicos SET ativo = false WHERE id = 5</span>
+<span class="cm">//     // O médico CONTINUA no banco — só o campo ativo mudou</span>
+<span class="cm">// }</span>
+
+<span class="cm">// ── Método exclusaoLogica() na entidade Medico ───────────────────────</span>
+<span class="kw">public void</span> <span class="fn">exclusaoLogica</span>() {
+    <span class="kw">this</span>.ativo = <span class="kw">false</span>;
+    <span class="cm">// Muda apenas o campo booleano. O registro permanece intacto no banco.
+    // Histórico de consultas, dados do médico: tudo preservado.
+    // Para reativar: ativo = true (implementar um endpoint de reativação)</span>
+}</pre></div>
+
+    <h3>Comparacao detalhada</h3>
+
+    <table>
+      <tr><th>Criterio</th><th>Exclusao Fisica (DELETE)</th><th>Exclusao Logica (ativo=false)</th></tr>
+      <tr><td>SQL gerado</td><td>DELETE FROM medicos WHERE id=?</td><td>UPDATE medicos SET ativo=false WHERE id=?</td></tr>
+      <tr><td>Dado no banco</td><td>Removido permanentemente</td><td>Permanece (apenas marcado)</td></tr>
+      <tr><td>Recuperacao</td><td>Impossivel (a menos que tenha backup)</td><td>Simples: ativo = true</td></tr>
+      <tr><td>Historico</td><td>Perdido completamente</td><td>Preservado — consultas antigas continuam validas</td></tr>
+      <tr><td>Integridade referencial</td><td>Viola FK se tiver consultas vinculadas</td><td>Sem problema — o registro continua existindo</td></tr>
+      <tr><td>Complexidade</td><td>Simples — uma linha de codigo</td><td>Precisa de campo "ativo" e filtro nas listagens</td></tr>
+      <tr><td>LGPD / compliance</td><td>Apaga dados pessoais (pode ser necessario)</td><td>Dados continuam no banco (precisa de cuidado)</td></tr>
+      <tr><td>Uso tipico</td><td>Dados temporarios, logs, sessoes</td><td>Usuarios, medicos, clientes — qualquer entidade de negocio</td></tr>
+    </table>
+
+    <h3>O campo ativo na entidade Medico</h3>
+
+    <div class="diagrama"><pre><span class="cm">// Na entidade Medico.java:</span>
+<span class="kw">private</span> Boolean ativo = <span class="kw">true</span>;
+<span class="cm">// Boolean (objeto) em vez de boolean (primitivo) para aceitar null no banco.
+// Valor padrão true: novos médicos começam ativos automaticamente.
+// Sem precisar passar ativo no JSON de cadastro — o DTO não tem esse campo.</span>
+
+<span class="cm">// Para listar só médicos ativos na listagem paginada, você adicionaria:</span>
+<span class="cm">// No MedicoRepository: Page&lt;Medico&gt; findByAtivoTrue(Pageable pageable);</span>
+<span class="cm">// No Controller: return repository.findByAtivoTrue(paginacao).map(DadosListagemMedico::new);</span>
+<span class="cm">// Spring gera: SELECT * FROM medicos WHERE ativo = true LIMIT ? OFFSET ?</span></pre></div>
+
+    <div class="box box-info">
+      <strong>Por que exclusao logica e preferida em sistemas medicos?</strong>
+      Em uma clinica medica, um medico que foi "desligado" ja realizou centenas de consultas. Se voce apagar o medico fisicamente: (1) as consultas ficam com a FK apontando para um id que nao existe mais — erro de integridade, (2) perde-se o historico clinico dos pacientes, (3) pode haver implicacoes legais. A exclusao logica preserva tudo e ainda permite reativar o medico se necessario.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 14 ══════════════════════════════════ -->
+  <section id="s14">
+    <div class="section-title">
+      <div class="section-num">14</div>
+      <h2>Entidade Paciente — CRUD Completo</h2>
+    </div>
+
+    <p>A entidade Paciente segue exatamente o mesmo padrao aprendido com Medico: Entidade + DTOs (Cadastro, Listagem, Atualizacao) + Repository + Controller. Isso demonstra que o padrao e <strong>reutilizavel e consistente</strong> para qualquer recurso da API.</p>
+
+    <h3>Paciente.java</h3>
+
+    <div class="diagrama"><pre><span class="an">@Getter @Setter @AllArgsConstructor @NoArgsConstructor</span>
+<span class="an">@EqualsAndHashCode</span>(<span class="at">of</span> = <span class="str">"id"</span>)
+<span class="an">@Entity</span>
+<span class="an">@Table</span>(<span class="at">name</span> = <span class="str">"pacientes"</span>)
+<span class="cm">// Mesmas anotações do Médico: JPA + Lombok. Tabela se chama "pacientes"</span>
+<span class="kw">public class</span> <span class="fn">Paciente</span> {
+
+    <span class="an">@Id @GeneratedValue</span>(<span class="at">strategy</span> = GenerationType.IDENTITY)
+    <span class="kw">private</span> Integer id;
+
+    <span class="kw">private</span> String nome;
+    <span class="kw">private</span> String email;
+    <span class="kw">private</span> String telefone;
+
+    <span class="kw">private</span> String cpf;
+    <span class="cm">// Diferença em relação ao Médico: CPF em vez de CRM.
+    // Paciente se identifica pelo CPF (cidadão), não por registro profissional.</span>
+
+    <span class="cm">// Nota: Paciente NÃO tem campo "ativo" nem enum "Especialidade"
+    // Poderia ter em produção — mas neste projeto é mais simples</span>
+
+    <span class="an">@Embedded</span>
+    <span class="kw">private</span> Endereco endereco;
+    <span class="cm">// Mesmo @Embeddable do Médico — reutilizável em qualquer entidade</span>
+
+    <span class="kw">public</span> <span class="fn">Paciente</span>(DadosCadastroPaciente dados) {
+        <span class="kw">this</span>.nome = dados.<span class="fn">nome</span>();
+        <span class="kw">this</span>.email = dados.<span class="fn">email</span>();
+        <span class="kw">this</span>.telefone = dados.<span class="fn">telefone</span>();
+        <span class="kw">this</span>.cpf = dados.<span class="fn">cpf</span>();
+        <span class="kw">this</span>.endereco = <span class="kw">new</span> <span class="fn">Endereco</span>(dados.<span class="fn">endereco</span>());
+        <span class="cm">// Mesmo padrão: converte DTO em Entidade no construtor</span>
+    }
+
+    <span class="kw">public void</span> <span class="fn">atualizarInformacoes</span>(DadosAtualizacaoPaciente dados) {
+        <span class="kw">if</span> (dados.<span class="fn">nome</span>() != <span class="kw">null</span>)     <span class="kw">this</span>.nome = dados.<span class="fn">nome</span>();
+        <span class="kw">if</span> (dados.<span class="fn">telefone</span>() != <span class="kw">null</span>) <span class="kw">this</span>.telefone = dados.<span class="fn">telefone</span>();
+        <span class="kw">if</span> (dados.<span class="fn">endereco</span>() != <span class="kw">null</span>)  <span class="kw">this</span>.endereco.<span class="fn">atualizarInformacoes</span>(dados.<span class="fn">endereco</span>());
+        <span class="cm">// Diferença: paciente não pode atualizar email (email é documento de conta).
+        // DadosAtualizacaoPaciente não tem campo email por decisão de design.</span>
+    }
+}</pre></div>
+
+    <h3>DTOs do Paciente</h3>
+
+    <div class="diagrama"><pre><span class="cm">// ── DadosCadastroPaciente ────────────────────────────────────────────</span>
+<span class="kw">public record</span> <span class="fn">DadosCadastroPaciente</span>(
+    String nome,
+    String email,
+    String telefone,
+    String cpf,              <span class="cm">// CPF ao invés de CRM</span>
+    DadosCadastroEndereco endereco
+    <span class="cm">// Neste projeto sem validações @NotBlank — pode adicionar em produção</span>
+) { }
+
+<span class="cm">// ── DadosListagemPaciente ────────────────────────────────────────────</span>
+<span class="kw">public record</span> <span class="fn">DadosListagemPaciente</span>(
+    String nome,
+    String email,
+    String cpf               <span class="cm">// só 3 campos — lista compacta para o frontend</span>
+) {
+    <span class="kw">public</span> <span class="fn">DadosListagemPaciente</span>(Paciente paciente) {
+        <span class="kw">this</span>(paciente.<span class="fn">getNome</span>(), paciente.<span class="fn">getEmail</span>(), paciente.<span class="fn">getCpf</span>());
+        <span class="cm">// Sem id, telefone, endereço — listagem simplificada</span>
+    }
+}
+
+<span class="cm">// ── DadosAtualizacaoPaciente ─────────────────────────────────────────</span>
+<span class="kw">public record</span> <span class="fn">DadosAtualizacaoPaciente</span>(
+    Integer id,
+    String nome,
+    String telefone,
+    <span class="cm">// ⚠️ email NÃO está aqui: paciente não pode alterar o próprio email
+    //    (email geralmente é o login/identificador da conta)</span>
+    DadosCadastroEndereco endereco
+) { }</pre></div>
+
+    <h3>PacienteRepository</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.paciente;
+
+<span class="kw">import</span> org.springframework.data.jpa.repository.JpaRepository;
+
+<span class="cm">// Sem @Repository explícito — o Spring detecta automaticamente</span>
+<span class="kw">public interface</span> <span class="fn">PacienteRepository</span> <span class="kw">extends</span> JpaRepository&lt;Paciente, Integer&gt; {
+    <span class="cm">// Mesmo padrão: JpaRepository&lt;Paciente, Integer&gt;
+    // Ganha todos os métodos: save(), findAll(), findById(), deleteById()...
+    // Corpo vazio: tudo que precisamos já está em JpaRepository</span>
+}</pre></div>
+
+    <h3>PacienteController — CRUD completo</h3>
+
+    <div class="diagrama"><pre><span class="an">@RestController</span>
+<span class="an">@RequestMapping</span>(<span class="str">"/pacientes"</span>)
+<span class="cm">// Note a barra inicial "/pacientes" — funciona igual a "pacientes" sem barra</span>
+<span class="kw">public class</span> <span class="fn">PacienteController</span> {
+
+    <span class="an">@Autowired</span>
+    <span class="kw">private</span> PacienteRepository repository;
+
+    <span class="cm">// ── POST /pacientes ──────────────────────────────────────────────</span>
+    <span class="an">@PostMapping</span>
+    <span class="an">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">cadastrar</span>(<span class="an">@RequestBody</span> DadosCadastroPaciente dados) {
+        repository.<span class="fn">save</span>(<span class="kw">new</span> <span class="fn">Paciente</span>(dados));
+        <span class="cm">// Mesmo padrão do Médico: converte DTO em Entidade e salva</span>
+    }
+
+    <span class="cm">// ── GET /pacientes/todos ─────────────────────────────────────────</span>
+    <span class="an">@GetMapping</span>(<span class="str">"todos"</span>)
+    <span class="kw">public</span> List&lt;Paciente&gt; <span class="fn">listarTodos</span>() {
+        <span class="kw">return</span> repository.<span class="fn">findAll</span>();
+        <span class="cm">// Retorna entidade bruta — útil para debug, ruim para produção</span>
+    }
+
+    <span class="cm">// ── GET /pacientes/listar ────────────────────────────────────────</span>
+    <span class="an">@GetMapping</span>(<span class="str">"listar"</span>)
+    <span class="kw">public</span> List&lt;DadosListagemPaciente&gt; <span class="fn">listar</span>() {
+        <span class="kw">return</span> repository.<span class="fn">findAll</span>().<span class="fn">stream</span>()
+                          .<span class="fn">map</span>(DadosListagemPaciente::<span class="kw">new</span>).<span class="fn">toList</span>();
+    }
+
+    <span class="cm">// ── GET /pacientes?page=0&amp;size=10 ────────────────────────────────</span>
+    <span class="an">@GetMapping</span>
+    <span class="kw">public</span> Page&lt;DadosListagemPaciente&gt; <span class="fn">listarPorPagina</span>(Pageable paginacao) {
+        <span class="kw">return</span> repository.<span class="fn">findAll</span>(paginacao).<span class="fn">map</span>(DadosListagemPaciente::<span class="kw">new</span>);
+    }
+
+    <span class="cm">// ── PUT /pacientes ───────────────────────────────────────────────</span>
+    <span class="an">@PutMapping</span>
+    <span class="an">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">atualizar</span>(<span class="an">@RequestBody</span> DadosAtualizacaoPaciente dados) {
+        <span class="kw">var</span> paciente = repository.<span class="fn">getReferenceById</span>(dados.<span class="fn">id</span>());
+        paciente.<span class="fn">atualizarInformacoes</span>(dados);
+        <span class="cm">// Dirty checking: sem save() explícito — mesmo padrão do Médico</span>
+    }
+
+    <span class="cm">// ── DELETE /pacientes/{id} ───────────────────────────────────────</span>
+    <span class="an">@DeleteMapping</span>(<span class="str">"/{id}"</span>)
+    <span class="an">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">excluir</span>(<span class="an">@PathVariable</span> Integer id) {
+        repository.<span class="fn">deleteById</span>(id);
+    }
+}</pre></div>
+
+    <h3>JSON para operacoes com Paciente</h3>
+
+    <div class="diagrama"><pre><span class="cm">// ── POST /pacientes — Cadastrar ─────────────────────────────────────</span>
+{
+  <span class="at">"nome"</span>: <span class="str">"Maria Oliveira"</span>,
+  <span class="at">"email"</span>: <span class="str">"maria@email.com"</span>,
+  <span class="at">"telefone"</span>: <span class="str">"11988887777"</span>,
+  <span class="at">"cpf"</span>: <span class="str">"12345678901"</span>,
+  <span class="at">"endereco"</span>: {
+    <span class="at">"logradouro"</span>: <span class="str">"Rua das Acácias"</span>, <span class="at">"bairro"</span>: <span class="str">"Vila Nova"</span>,
+    <span class="at">"cep"</span>: <span class="str">"04500000"</span>, <span class="at">"cidade"</span>: <span class="str">"Sao Paulo"</span>, <span class="at">"uf"</span>: <span class="str">"SP"</span>
+  }
+}
+
+<span class="cm">// ── PUT /pacientes — Atualizar (só telefone) ─────────────────────────</span>
+{ <span class="at">"id"</span>: <span class="nm">1</span>, <span class="at">"telefone"</span>: <span class="str">"11999990000"</span> }
+
+<span class="cm">// ── GET /pacientes/listar — Resposta ─────────────────────────────────</span>
+[
+  { <span class="at">"nome"</span>: <span class="str">"Maria Oliveira"</span>, <span class="at">"email"</span>: <span class="str">"maria@email.com"</span>, <span class="at">"cpf"</span>: <span class="str">"12345678901"</span> }
+]</pre></div>
+
+    <h3>Diferencas entre Medico e Paciente — tabela comparativa</h3>
+
+    <table>
+      <tr><th>Aspecto</th><th>Medico</th><th>Paciente</th></tr>
+      <tr><td>Identificador profissional</td><td>CRM</td><td>CPF</td></tr>
+      <tr><td>Especializacao</td><td>Especialidade (enum)</td><td>Nao tem</td></tr>
+      <tr><td>Campo ativo</td><td>Boolean ativo = true</td><td>Nao tem</td></tr>
+      <tr><td>Exclusao logica</td><td>exclusaoLogica() comentada</td><td>Nao implementada</td></tr>
+      <tr><td>Email atualizavel</td><td>Sim (DadosAtualizacaoMedico tem email)</td><td>Nao (DadosAtualizacaoPaciente nao tem email)</td></tr>
+      <tr><td>Tabela no banco</td><td>medicos</td><td>pacientes</td></tr>
+      <tr><td>Repository</td><td>MedicoRepository</td><td>PacienteRepository</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 15 ══════════════════════════════════ -->
+  <section id="s15">
+    <div class="section-title">
+      <div class="section-num">15</div>
+      <h2>Entidade Consulta — @ManyToOne</h2>
+    </div>
+
+    <p>A Consulta e a entidade mais interessante do projeto porque ela <strong>relaciona</strong> um Medico com um Paciente. No banco de dados, isso se traduz em <strong>chaves estrangeiras</strong> (FK). No JPA, usamos <code>@ManyToOne</code> para mapear esse relacionamento.</p>
+
+    <h3>Consulta.java — linha por linha</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.model.consulta;
+
+<span class="an">@Entity</span>
+<span class="an">@Getter @Setter @AllArgsConstructor @NoArgsConstructor</span>
+<span class="an">@EqualsAndHashCode</span>(<span class="at">of</span> = <span class="str">"id"</span>)
+<span class="an">@Table</span>(<span class="at">name</span> = <span class="str">"consultas"</span>)
+<span class="cm">// Mesmo padrão de Medico e Paciente: JPA + Lombok</span>
+<span class="kw">public class</span> <span class="fn">Consulta</span> {
+
+    <span class="an">@Id @GeneratedValue</span>(<span class="at">strategy</span> = GenerationType.IDENTITY)
+    <span class="kw">private</span> Integer id;
+
+    <span class="an">@ManyToOne</span>
+    <span class="cm">// Relacionamento: MUITAS consultas podem ter o MESMO médico.
+    // (Um médico atende muitas consultas. Cada consulta tem um médico.)
+    // No banco: cria uma coluna FK na tabela "consultas" apontando para "medicos"</span>
+
+    <span class="an">@JoinColumn</span>(<span class="at">name</span> = <span class="str">"medicoId"</span>)
+    <span class="cm">// Define o nome da coluna de chave estrangeira: "medicoId".
+    // Sem @JoinColumn: o Hibernate geraria um nome automático como "medico_id".</span>
+
+    <span class="kw">private</span> Medico medico;
+    <span class="cm">// Objeto Medico completo — JPA carrega automaticamente ao consultar uma Consulta.
+    // A serialização para JSON inclui os dados do médico no objeto de resposta.</span>
+
+    <span class="an">@ManyToOne</span>
+    <span class="cm">// Mesmo padrão: MUITAS consultas → UM paciente</span>
+
+    <span class="an">@JoinColumn</span>(<span class="at">name</span> = <span class="str">"pacienteId"</span>)
+    <span class="cm">// Coluna FK: "pacienteId" → referencia "pacientes.id"</span>
+
+    <span class="kw">private</span> Paciente paciente;
+
+    <span class="an">@Enumerated</span>(EnumType.STRING)
+    <span class="kw">private</span> Status status;
+    <span class="cm">// Salva o texto do enum: "AGENDADA", "CONFIRMADA", "CANCELADA", "REALIZADA"</span>
+
+    <span class="kw">private</span> String observacao;
+    <span class="cm">// Texto livre: "Retorno pós-cirurgia", "Primeiro atendimento" etc.</span>
+
+    <span class="kw">private</span> LocalDateTime data;
+    <span class="cm">// Data e hora da consulta: 2026-06-15T10:30:00
+    // LocalDateTime: sem fuso horário — adequado para uso local</span>
+
+    <span class="cm">// ── Construtor de conversão: DTO → Entidade ──────────────────────</span>
+    <span class="kw">public</span> <span class="fn">Consulta</span>(DadosAgendamentoConsulta dados) {
+        <span class="kw">this</span>.status = dados.<span class="fn">status</span>();
+        <span class="kw">this</span>.observacao = dados.<span class="fn">observacao</span>();
+        <span class="kw">this</span>.data = dados.<span class="fn">data</span>();
+        <span class="cm">// ⚠️ Note: medico e paciente NÃO são populados aqui!
+        // O DTO tem apenas medicoId e pacienteId (inteiros).
+        // O Controller busca os objetos completos e usa setMedico() e setPaciente().
+        // Ver ConsultaController na Seção 16.</span>
+    }
+}</pre></div>
+
+    <h3>Status.java — o enum de estados da consulta</h3>
+
+    <div class="diagrama"><pre><span class="kw">public enum</span> <span class="fn">Status</span> {
+    AGENDADA,    <span class="cm">// consulta marcada mas aguardando confirmação</span>
+    CONFIRMADA,  <span class="cm">// paciente confirmou presença</span>
+    CANCELADA,   <span class="cm">// consulta desmarcada (por qualquer motivo)</span>
+    REALIZADA;   <span class="cm">// consulta já aconteceu — histórico</span>
+}
+<span class="cm">// Fluxo típico: AGENDADA → CONFIRMADA → REALIZADA
+//               AGENDADA → CANCELADA  (paciente cancelou)</span></pre></div>
+
+    <h3>DadosAgendamentoConsulta — o DTO de entrada</h3>
+
+    <div class="diagrama"><pre><span class="kw">public record</span> <span class="fn">DadosAgendamentoConsulta</span>(
+
+    Integer medicoId,
+    <span class="cm">// O cliente envia apenas o ID do médico, não o objeto completo.
+    // Isso é o padrão REST: referenciar outros recursos pelo id.
+    // O Controller busca o objeto Medico no banco a partir deste id.</span>
+
+    Integer pacienteId,
+    <span class="cm">// Mesmo raciocínio: só o id do paciente</span>
+
+    String observacao,
+    <span class="cm">// Texto livre — observação sobre a consulta</span>
+
+    Status status,
+    <span class="cm">// "AGENDADA" — valor do enum Status</span>
+
+    LocalDateTime data
+    <span class="cm">// "2026-06-15T10:30:00" — formato ISO 8601</span>
+
+) { }</pre></div>
+
+    <h3>Como ficam as tabelas no banco</h3>
+
+    <div class="tree">
+<span class="dir">Tabela: medicos</span>          <span class="ann">← referenciada pelas consultas</span>
+┌────┬──────────────────┬───────────────┐
+│ id │ nome             │ especialidade │
+├────┼──────────────────┼───────────────┤
+│  1 │ Dr. Joao Silva   │ CARDIOLOGIA   │
+│  3 │ Dra. Ana Costa   │ GINECOLOGIA   │
+└────┴──────────────────┴───────────────┘
+
+<span class="dir">Tabela: pacientes</span>        <span class="ann">← referenciada pelas consultas</span>
+┌────┬──────────────────┬──────────────────┐
+│ id │ nome             │ cpf              │
+├────┼──────────────────┼──────────────────┤
+│  2 │ Maria Oliveira   │ 12345678901      │
+│  7 │ Carlos Santos    │ 98765432100      │
+└────┴──────────────────┴──────────────────┘
+
+<span class="dir">Tabela: consultas</span>        <span class="ann">← tem FKs para medicos e pacientes</span>
+┌────┬──────────┬────────────┬────────────┬────────────────────┬───────────────────────┐
+│ id │ medicoId │ pacienteId │  status    │       data         │ observacao             │
+├────┼──────────┼────────────┼────────────┼────────────────────┼───────────────────────┤
+│  1 │    1     │     2      │ AGENDADA   │ 2026-06-10 14:00   │ Retorno de check-up   │
+│  2 │    3     │     7      │ REALIZADA  │ 2026-05-20 09:30   │ Consulta de rotina    │
+└────┴──────────┴────────────┴────────────┴────────────────────┴───────────────────────┘
+         ↑                ↑
+   FK → medicos.id   FK → pacientes.id
+    </div>
+
+    <h3>O que e @ManyToOne — conceito e SQL</h3>
+
+    <div class="box box-azul">
+      <strong>@ManyToOne: lendo o nome</strong>
+      <ul>
+        <li><strong>Many (muitas) Consultas</strong> → <strong>One (um) Medico</strong>. Do ponto de vista da Consulta: ela aponta para UM medico.</li>
+        <li>No SQL: a tabela <code>consultas</code> tem uma coluna <code>medicoId</code> que e chave estrangeira para <code>medicos.id</code>.</li>
+        <li>O inverso (OneToMany) estaria na entidade Medico: "Um Medico tem Muitas Consultas" — mas neste projeto nao precisamos navegar nessa direcao.</li>
+        <li>@JoinColumn define o nome da coluna FK na tabela do lado Many (consultas).</li>
+      </ul>
+    </div>
+
+    <table>
+      <tr><th>Relacionamento</th><th>Significado</th><th>Anotacao JPA</th><th>Onde fica a FK</th></tr>
+      <tr><td>ManyToOne</td><td>Muitas consultas → Um medico</td><td>@ManyToOne</td><td>Na tabela "muitos" (consultas)</td></tr>
+      <tr><td>OneToMany</td><td>Um medico → Muitas consultas</td><td>@OneToMany</td><td>Na tabela "muitos" (consultas)</td></tr>
+      <tr><td>OneToOne</td><td>Uma entidade ↔ Uma entidade</td><td>@OneToOne</td><td>Qualquer lado</td></tr>
+      <tr><td>ManyToMany</td><td>Muitos ↔ Muitos</td><td>@ManyToMany</td><td>Tabela de juncao intermediaria</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 16 ══════════════════════════════════ -->
+  <section id="s16">
+    <div class="section-title">
+      <div class="section-num">16</div>
+      <h2>ConsultaController — Agendando Consultas</h2>
+    </div>
+
+    <p>O <code>ConsultaController</code> demonstra como usar <strong>multiplos repositories</strong> em um unico controller para buscar entidades relacionadas e compor um objeto mais complexo. Para agendar uma consulta, precisamos dos dados de medico, paciente e da propria consulta.</p>
+
+    <h3>ConsultaController.java — linha por linha</h3>
+
+    <div class="diagrama"><pre><span class="kw">package</span> com.github.app.controller;
+
+<span class="an">@RestController</span>
+<span class="an">@RequestMapping</span>(<span class="str">"consultas"</span>)
+<span class="cm">// Todos os endpoints deste controller começam com /consultas</span>
+<span class="kw">public class</span> <span class="fn">ConsultaController</span> {
+
+    <span class="an">@Autowired</span>
+    <span class="kw">private</span> ConsultaRepository consultaRepository;
+    <span class="cm">// Repository da própria entidade Consulta: para salvar a consulta</span>
+
+    <span class="an">@Autowired</span>
+    <span class="kw">private</span> MedicoRepository medicoRepository;
+    <span class="cm">// Repository de Médico: para buscar o médico pelo id recebido no JSON
+    // Por que precisamos? O DTO tem medicoId (Integer), mas a entidade
+    // Consulta precisa de um objeto Medico completo (por causa do @ManyToOne)</span>
+
+    <span class="an">@Autowired</span>
+    <span class="kw">private</span> PacienteRepository pacienteRepository;
+    <span class="cm">// Mesma razão: DTO tem pacienteId, entidade precisa de objeto Paciente</span>
+
+    <span class="an">@PostMapping</span>
+    <span class="cm">// Responde a: POST http://localhost:8080/consultas</span>
+
+    <span class="kw">public</span> Consulta <span class="fn">agendar</span>(<span class="an">@RequestBody</span> DadosAgendamentoConsulta dados) {
+        <span class="cm">// Retorna Consulta (entidade) direto. Em produção, melhor retornar um DTO.
+        // Aqui está ok para aprendizado — mas note que o JSON de resposta
+        // incluirá o objeto Medico e Paciente completos aninhados.</span>
+
+        <span class="kw">var</span> medico = medicoRepository.<span class="fn">getReferenceById</span>(dados.<span class="fn">medicoId</span>());
+        <span class="cm">// Busca o médico pelo id: dados.medicoId() = o Integer do JSON.
+        // getReferenceById() retorna um proxy lazy — não faz SELECT imediato.
+        // Quando save() for chamado abaixo, o Hibernate resolve o proxy e
+        // insere o medicoId correto na coluna FK da tabela consultas.</span>
+
+        <span class="kw">var</span> paciente = pacienteRepository.<span class="fn">getReferenceById</span>(dados.<span class="fn">pacienteId</span>());
+        <span class="cm">// Mesmo padrão: busca o paciente pelo id recebido no JSON</span>
+
+        <span class="kw">var</span> consulta = <span class="kw">new</span> <span class="fn">Consulta</span>(dados);
+        <span class="cm">// Cria o objeto Consulta a partir do DTO.
+        // O construtor Consulta(dados) popula: status, observacao, data.
+        // MAS NÃO popula medico e paciente (eles são objetos, não ids simples).</span>
+
+        consulta.<span class="fn">setMedico</span>(medico);
+        <span class="cm">// Setta o objeto Medico (proxy) na entidade Consulta.
+        // Quando save() ocorrer, o Hibernate vai usar medico.getId() para
+        // preencher a coluna medicoId na tabela consultas.</span>
+
+        consulta.<span class="fn">setPaciente</span>(paciente);
+        <span class="cm">// Mesmo raciocínio: setta o objeto Paciente</span>
+
+        <span class="kw">return</span> consultaRepository.<span class="fn">save</span>(consulta);
+        <span class="cm">// Gera: INSERT INTO consultas (medicoId, pacienteId, status, observacao, data)
+        //       VALUES (1, 3, 'AGENDADA', 'Retorno...', '2026-06-15 10:30:00')
+        // save() retorna a Consulta salva com o id gerado pelo banco.
+        // Esse objeto com id é retornado como JSON na resposta.</span>
+    }
+}</pre></div>
+
+    <h3>Por que usar setMedico() em vez de passar no construtor?</h3>
+
+    <div class="box box-roxo">
+      <strong>Construtor x Setter para referencias @ManyToOne</strong>
+      O construtor <code>Consulta(dados)</code> so recebe o DTO <code>DadosAgendamentoConsulta</code>, que contem <code>medicoId</code> (Integer) — nao o objeto <code>Medico</code>. Voce poderia mudar o construtor para aceitar Medico e Paciente tambem, mas o padrao mais simples e usar o construtor para campos simples (status, data, observacao) e os setters do Lombok para as referencias de objetos. Os setters sao gerados automaticamente pelo @Setter do Lombok.
+    </div>
+
+    <h3>JSON para agendar uma consulta</h3>
+
+    <div class="diagrama"><pre><span class="cm">// POST http://localhost:8080/consultas
+// Content-Type: application/json</span>
+{
+  <span class="at">"medicoId"</span>:   <span class="nm">1</span>,
+  <span class="at">"pacienteId"</span>: <span class="nm">2</span>,
+  <span class="at">"status"</span>:     <span class="str">"AGENDADA"</span>,
+  <span class="at">"observacao"</span>: <span class="str">"Retorno de check-up cardíaco"</span>,
+  <span class="at">"data"</span>:       <span class="str">"2026-06-15T10:30:00"</span>
+}
+<span class="cm">// Requisito: o médico com id=1 e o paciente com id=2 devem existir no banco.
+// Se não existirem: EntityNotFoundException ao acessar o proxy.</span></pre></div>
+
+    <h3>Resposta JSON — objeto Consulta salvo</h3>
+
+    <div class="diagrama"><pre><span class="cm">// HTTP 200 OK — o objeto Consulta completo retornado</span>
+{
+  <span class="at">"id"</span>: <span class="nm">1</span>,
+  <span class="at">"medico"</span>: {
+    <span class="at">"id"</span>: <span class="nm">1</span>,
+    <span class="at">"nome"</span>: <span class="str">"Dr. Joao Silva"</span>,
+    <span class="at">"email"</span>: <span class="str">"joao@clinic.com"</span>,
+    <span class="at">"crm"</span>: <span class="str">"123456"</span>,
+    <span class="at">"especialidade"</span>: <span class="str">"CARDIOLOGIA"</span>,
+    <span class="at">"ativo"</span>: <span class="kw">true</span>,
+    <span class="at">"endereco"</span>: { ... }
+  },
+  <span class="at">"paciente"</span>: {
+    <span class="at">"id"</span>: <span class="nm">2</span>,
+    <span class="at">"nome"</span>: <span class="str">"Maria Oliveira"</span>,
+    <span class="at">"email"</span>: <span class="str">"maria@email.com"</span>,
+    <span class="at">"cpf"</span>: <span class="str">"12345678901"</span>,
+    <span class="at">"endereco"</span>: { ... }
+  },
+  <span class="at">"status"</span>: <span class="str">"AGENDADA"</span>,
+  <span class="at">"observacao"</span>: <span class="str">"Retorno de check-up cardíaco"</span>,
+  <span class="at">"data"</span>: <span class="str">"2026-06-15T10:30:00"</span>
+}
+<span class="cm">// Note: retorna a entidade completa com médico e paciente aninhados.
+// Em produção, crie um DadosDetalheConsulta (DTO) para controlar a resposta.</span></pre></div>
+
+    <h3>Passo a passo do que acontece no POST /consultas</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>JSON chega e e desserializado para DadosAgendamentoConsulta</h4>
+          <p>O Jackson le <code>&#123;"medicoId": 1, "pacienteId": 2, "status": "AGENDADA"...&#125;</code> e cria o record.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>getReferenceById() cria proxies lazy de Medico e Paciente</h4>
+          <p>Neste momento nenhum SELECT foi feito ainda. O Hibernate apenas registra que "quando precisar do id 1 de Medico, busque no banco".</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>new Consulta(dados) cria o objeto parcialmente populado</h4>
+          <p>Status, observacao, data sao preenchidos. Medico e Paciente ainda estao null.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>setMedico() e setPaciente() completam o objeto</h4>
+          <p>Os proxies (referencias ao banco) sao injetados na entidade Consulta.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>consultaRepository.save() executa o INSERT</h4>
+          <p>O Hibernate resolve os proxies, obtem os ids e gera: <code>INSERT INTO consultas (medicoId, pacienteId, status, observacao, data) VALUES (1, 2, 'AGENDADA', ...)</code></p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">6</div>
+        <div class="processo-body">
+          <h4>Objeto salvo (com id gerado) e retornado como JSON</h4>
+          <p>O banco gera id=1 automaticamente (AUTO_INCREMENT). O objeto <code>Consulta</code> agora tem id=1 e e serializado para JSON pelo Jackson.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="box box-aviso">
+      <strong>Prerequisito: cadastre medico e paciente antes de agendar</strong>
+      Para agendar uma consulta, o medico com <code>medicoId</code> e o paciente com <code>pacienteId</code> precisam existir no banco. Caso contrario, o <code>getReferenceById()</code> cria o proxy mas quando o Hibernate tenta resolver a FK para o INSERT, o id referenciado nao existe e lanca <code>EntityNotFoundException</code>. Sempre cadastre medico e paciente primeiro.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 17 ══════════════════════════════════ -->
+  <section id="s17">
+    <div class="section-title">
+      <div class="section-num">17</div>
+      <h2>application.properties e Perfis</h2>
+    </div>
+
+    <p>O Spring Boot usa arquivos <code>.properties</code> para configurar o comportamento da aplicacao. O VollMed usa <strong>perfis</strong> para separar a configuracao de diferentes ambientes (teste, desenvolvimento, producao) sem alterar codigo.</p>
+
+    <h3>application.properties — arquivo principal</h3>
+
+    <div class="diagrama"><pre><span class="cm"># ── application.properties ──────────────────────────────────────────
+# Arquivo de configuração principal — sempre carregado.
+# Define qual perfil específico também será carregado.</span>
+
+spring.profiles.active=test
+<span class="cm"># Define o perfil ativo: "test".
+# Spring vai carregar TAMBÉM: application-test.properties.
+# Os valores do perfil específico sobrescrevem os do principal.
+# Para trocar o banco: mude para spring.profiles.active=dev</span></pre></div>
+
+    <h3>application-test.properties — banco H2 em memoria</h3>
+
+    <div class="diagrama"><pre><span class="cm"># ── application-test.properties ─────────────────────────────────────
+# Carregado quando spring.profiles.active=test
+# Usa H2: banco em memória, sem instalação, ideal para desenvolvimento</span>
+
+spring.datasource.url=jdbc:h2:mem:clinicadb
+<span class="cm"># jdbc:h2      → driver H2
+# :mem:        → banco em MEMÓRIA (não cria arquivo no disco)
+# clinicadb    → nome do banco (pode ser qualquer nome)
+# mem = memória: o banco existe SOMENTE enquanto a aplicação está rodando.
+# Ao parar e reiniciar a aplicação: banco apagado, tabelas recriadas, dados perdidos.</span>
+
+spring.datasource.username=sa
+<span class="cm"># Usuário padrão do H2: "sa" (System Administrator)</span>
+
+spring.datasource.password=
+<span class="cm"># Senha vazia: padrão do H2 em modo memória</span>
+
+spring.h2.console.enabled=true
+<span class="cm"># Habilita a interface web do H2 Console.
+# Acesse: http://localhost:8080/h2-console
+# Na tela de login, use:
+#   Driver Class: org.h2.Driver
+#   JDBC URL:     jdbc:h2:mem:clinicadb  (EXATAMENTE igual ao configurado)
+#   User Name:    sa
+#   Password:     (em branco)
+# Depois de conectar: você verá as tabelas criadas pelo Hibernate!</span></pre></div>
+
+    <h3>application-dev.properties — banco MySQL local</h3>
+
+    <div class="diagrama"><pre><span class="cm"># ── application-dev.properties ──────────────────────────────────────
+# Carregado quando spring.profiles.active=dev
+# Usa MySQL: dados persistidos entre restarts da aplicação</span>
+
+spring.datasource.url=jdbc:mysql://localhost:3306/vollmed?createDatabaseIfNotExist=true
+<span class="cm"># jdbc:mysql   → driver MySQL
+# localhost    → servidor na máquina local
+# :3306        → porta padrão do MySQL
+# vollmed      → nome do banco de dados
+# createDatabaseIfNotExist → cria o banco se não existir</span>
+
+spring.datasource.username=root
+spring.datasource.password=sua_senha_aqui
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+<span class="cm"># Driver JDBC do MySQL (necessário adicionar dependência mysql-connector no pom.xml)</span>
+
+spring.jpa.hibernate.ddl-auto=update
+<span class="cm"># Define o que o Hibernate faz com o schema do banco ao iniciar.
+# update: cria tabelas se não existirem, adiciona colunas novas.
+#         Nunca apaga dados existentes — seguro para desenvolvimento.</span>
+
+spring.jpa.show-sql=true
+<span class="cm"># Imprime no console todos os SQLs que o Hibernate gera.
+# Ótimo para depuração: ver qual SQL foi gerado para cada operação.</span>
+
+spring.jpa.properties.hibernate.format_sql=true
+<span class="cm"># Formata o SQL com indentação — mais fácil de ler no console</span></pre></div>
+
+    <h3>Como trocar de perfil</h3>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Editar application.properties</h4>
+          <p>Mude <code>spring.profiles.active=test</code> para <code>spring.profiles.active=dev</code>. O Spring vai carregar <code>application-dev.properties</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Via linha de comando (sem editar arquivo)</h4>
+          <p><code>java -jar app.jar --spring.profiles.active=prod</code> — sobrescreve o perfil configurado no arquivo sem alterá-lo.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Via variavel de ambiente</h4>
+          <p>Definir a variavel de ambiente <code>SPRING_PROFILES_ACTIVE=prod</code> no sistema operacional ou container Docker.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Tabela de perfis disponiveis</h3>
+
+    <table>
+      <tr><th>Perfil</th><th>Arquivo carregado</th><th>Banco</th><th>Dados persistem?</th><th>Uso tipico</th></tr>
+      <tr><td><code>test</code></td><td>application-test.properties</td><td>H2 em memoria</td><td>Nao (apaga ao reiniciar)</td><td>Desenvolvimento rapido, aulas</td></tr>
+      <tr><td><code>dev</code></td><td>application-dev.properties</td><td>MySQL local</td><td>Sim</td><td>Desenvolvimento com dados reais</td></tr>
+      <tr><td><code>prod</code></td><td>application-prod.properties</td><td>MySQL/PostgreSQL remoto</td><td>Sim</td><td>Ambiente de producao</td></tr>
+    </table>
+
+    <h3>Valores do ddl-auto</h3>
+
+    <table>
+      <tr><th>Valor</th><th>O que faz ao iniciar a app</th><th>Apaga dados?</th><th>Quando usar</th></tr>
+      <tr><td><code>create</code></td><td>Apaga e recria todas as tabelas</td><td>SIM</td><td>Testes locais com dados limpos</td></tr>
+      <tr><td><code>create-drop</code></td><td>Cria ao iniciar, apaga ao parar</td><td>SIM</td><td>Testes automatizados</td></tr>
+      <tr><td><code>update</code></td><td>Cria/adiciona colunas sem apagar</td><td>Nao</td><td>Desenvolvimento com MySQL</td></tr>
+      <tr><td><code>validate</code></td><td>Valida schema vs entidades, nao muda nada</td><td>Nao</td><td>Producao com Flyway/Liquibase</td></tr>
+      <tr><td><code>none</code></td><td>Nao faz nada</td><td>Nao</td><td>Producao onde voce controla o schema</td></tr>
+    </table>
+
+    <div class="box box-info">
+      <strong>Como acessar o H2 Console</strong>
+      Com o perfil <code>test</code> ativo e <code>spring.h2.console.enabled=true</code>, acesse <code>http://localhost:8080/h2-console</code> no navegador. Na tela de login, defina a JDBC URL como <code>jdbc:h2:mem:clinicadb</code> (exatamente como no properties), usuario <code>sa</code>, senha em branco. Voce vera as tabelas <code>MEDICOS</code>, <code>PACIENTES</code>, <code>CONSULTAS</code> criadas automaticamente pelo Hibernate.
+    </div>
+
+    <div class="box box-aviso">
+      <strong>Nunca use ddl-auto=create em producao</strong>
+      O valor <code>create</code> apaga e recria todas as tabelas a cada restart da aplicacao. Em producao, isso significa perda total de dados. Use sempre <code>validate</code> ou <code>none</code> em producao, e gerencie o schema com ferramentas como Flyway ou Liquibase.
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════ SEÇÃO 18 ══════════════════════════════════ -->
+  <section id="s18">
+    <div class="section-title">
+      <div class="section-num">18</div>
+      <h2>Erros Comuns e Como Resolver</h2>
+    </div>
+
+    <p>Os erros mais frequentes ao trabalhar com Spring Boot REST pela primeira vez. Para cada erro: a mensagem tipica, a causa raiz e a solucao.</p>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 1 — HTTP 404</div>
+      <h4>Endpoint nao encontrado — "No handler found"</h4>
+      <p><strong>Sintoma:</strong> O Insomnia retorna <code>404 Not Found</code> ou <code>{"status":404,"error":"Not Found"}</code>.</p>
+      <p><strong>Causas possiveis:</strong></p>
+      <p>1. Classe sem <code>@RestController</code> — o Spring nao registra a classe como controller.</p>
+      <p>2. URL no Insomnia diferente da anotacao: <code>@RequestMapping("medico")</code> mas voce chama <code>/medicos</code>.</p>
+      <p>3. Metodo HTTP errado: endpoint e <code>@PostMapping</code> mas voce enviou GET.</p>
+      <p>4. Aplicacao nao foi reiniciada apos adicionar o Controller.</p>
+      <p><strong>Solucao:</strong> Verifique se a classe tem <code>@RestController</code>. Confira o caminho exato em <code>@RequestMapping</code> e <code>@GetMapping/@PostMapping</code>. Use o console do Spring para ver a lista de endpoints registrados (inicia com "Mapped...").
+      </p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 2 — HTTP 400</div>
+      <h4>Bad Request — validacao falhou</h4>
+      <p><strong>Sintoma:</strong> <code>400 Bad Request</code> com mensagem sobre campos invalidos.</p>
+      <p><strong>Causa:</strong> Um campo com <code>@NotBlank</code>, <code>@NotNull</code> ou <code>@Email</code> recebeu um valor invalido ou nao foi enviado no JSON.</p>
+      <p><strong>Causa oculta frequente:</strong> O parametro no Controller nao tem <code>@Valid</code>: <code>public void cadastrar(@RequestBody DadosCadastroMedico dados)</code> — sem @Valid, a validacao nao e ativada e os dados chegam sem verificacao.</p>
+      <p><strong>Solucao:</strong> Adicione <code>@Valid</code> antes do <code>@RequestBody</code>: <code>@RequestBody @Valid DadosCadastroMedico dados</code>. Verifique o JSON enviado — todos os campos <code>@NotBlank</code> devem estar presentes e nao-vazios.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 3 — HTTP 500 Jackson</div>
+      <h4>No serializer found for class / Infinite recursion</h4>
+      <p><strong>Sintoma:</strong> <code>500 Internal Server Error</code> com mensagem <code>No serializer found for class org.hibernate.proxy.pojo.bytebuddy.ByteBuddyInterceptor</code> ou stack overflow.</p>
+      <p><strong>Causa:</strong> Voce esta retornando a entidade JPA diretamente (ex: <code>List&lt;Medico&gt;</code> com campo <code>@ManyToOne</code>). O Jackson tenta serializar o proxy do Hibernate e falha. Em relacionamentos bidirecionais, entra em loop infinito.</p>
+      <p><strong>Solucao:</strong> Sempre retorne DTOs (records) em vez da entidade diretamente. Troque <code>List&lt;Medico&gt;</code> por <code>List&lt;DadosListagemMedico&gt;</code>. Ou adicione <code>@JsonIgnore</code> nos campos que causam recursao (solucao menos elegante).</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 4 — EntityNotFoundException</div>
+      <h4>Unable to find entity with id / entity not found</h4>
+      <p><strong>Sintoma:</strong> <code>500 Internal Server Error</code> com <code>jakarta.persistence.EntityNotFoundException: Unable to find com.github.app.model.medico.Medico with id 99</code>.</p>
+      <p><strong>Causa:</strong> Voce chamou <code>getReferenceById(99)</code> mas nao existe nenhum registro com id=99 no banco. O proxy foi criado, mas quando o Hibernate tentou resolver (ao acessar o objeto ou ao salvar um relacionamento), o id nao foi encontrado.</p>
+      <p><strong>Solucao:</strong> Verifique que o id existe antes de chamar o endpoint. Use o H2 Console ou o endpoint de listagem para confirmar os ids disponiveis. Para tornar o erro mais amigavel em producao, trate a excecao com <code>@ExceptionHandler</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 5 — @Valid ignorado</div>
+      <h4>Dados invalidos sao aceitos silenciosamente</h4>
+      <p><strong>Sintoma:</strong> Voce envia um JSON com email invalido ou nome vazio e a API aceita sem erro. O registro invalido e salvo no banco.</p>
+      <p><strong>Causa:</strong> O <code>@Valid</code> esta faltando no parametro do Controller ou no campo do DTO aninhado. Sem ele, as anotacoes <code>@NotBlank</code>, <code>@Email</code> etc. sao completamente ignoradas em tempo de execucao.</p>
+      <p><strong>Solucao:</strong> Adicione <code>@Valid</code> no Controller: <code>public void cadastrar(@RequestBody @Valid DadosCadastroMedico dados)</code>. Para DTOs aninhados (DadosCadastroEndereco), tambem adicione <code>@Valid</code> no campo: <code>@NotNull @Valid DadosCadastroEndereco endereco</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 6 — @NoArgsConstructor ausente</div>
+      <h4>No default constructor for entity / InstantiationException</h4>
+      <p><strong>Sintoma:</strong> A aplicacao inicia mas qualquer consulta ao banco lanca: <code>org.hibernate.InstantiationException: No default constructor for entity: Medico</code>.</p>
+      <p><strong>Causa:</strong> A entidade nao tem o construtor sem argumentos. Isso acontece quando voce define um construtor customizado (como <code>Medico(DadosCadastroMedico dados)</code>) sem tambem definir (ou anotar com @NoArgsConstructor) o construtor padrao. O Java nao gera o construtor padrao automaticamente quando voce define um construtor.</p>
+      <p><strong>Solucao:</strong> Adicione <code>@NoArgsConstructor</code> do Lombok na entidade. OU adicione manualmente <code>public Medico() &#123;&#125;</code>. Lembre-se: com @AllArgsConstructor + construtor customizado, voce PRECISA do @NoArgsConstructor explicitamente.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 7 — H2 Console sem tabelas</div>
+      <h4>H2 Console conecta mas nao exibe as tabelas do projeto</h4>
+      <p><strong>Sintoma:</strong> Voce acessa <code>http://localhost:8080/h2-console</code>, conecta, mas nao ve as tabelas <code>MEDICOS</code>, <code>PACIENTES</code>, <code>CONSULTAS</code>.</p>
+      <p><strong>Causa 1:</strong> A JDBC URL no formulario do H2 Console esta diferente da configurada no <code>application-test.properties</code>. O H2 criou um banco diferente ao conectar.</p>
+      <p><strong>Causa 2:</strong> O perfil <code>test</code> nao esta ativo — a aplicacao esta usando outro banco.</p>
+      <p><strong>Solucao:</strong> Na tela de login do H2 Console, certifique-se que a JDBC URL e exatamente <code>jdbc:h2:mem:clinicadb</code>. Confirme que <code>application.properties</code> tem <code>spring.profiles.active=test</code> e que <code>application-test.properties</code> tem <code>spring.h2.console.enabled=true</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 8 — @Transactional ausente no PUT</div>
+      <h4>UPDATE nao executado — dados nao sao atualizados no banco</h4>
+      <p><strong>Sintoma:</strong> Voce chama <code>PUT /medicos</code>, recebe 200 OK, mas ao listar os dados nao mudaram. Nenhum SQL de UPDATE aparece no console.</p>
+      <p><strong>Causa:</strong> O metodo <code>atualizar()</code> nao tem <code>@Transactional</code>. Sem uma transacao ativa, o Hibernate nao gerencia o ciclo de vida da entidade carregada por <code>getReferenceById()</code>. O dirty checking nao funciona sem transacao — as mudancas no objeto Java sao descartadas ao final do metodo.</p>
+      <p><strong>Solucao:</strong> Adicione <code>@Transactional</code> no metodo <code>atualizar()</code>. Alternativa: chame <code>repository.save(medico)</code> explicitamente no final (mas @Transactional + dirty checking e o padrao do Spring Data JPA).</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 9 — Porta 8080 em uso</div>
+      <h4>Port 8080 was already in use</h4>
+      <p><strong>Sintoma:</strong> Ao iniciar a aplicacao: <code>Web server failed to start. Port 8080 was already in use.</code></p>
+      <p><strong>Causa:</strong> Outra instancia da aplicacao (ou outro servico) ja esta rodando na porta 8080. Frequente quando voce clica em Run sem parar a instancia anterior.</p>
+      <p><strong>Solucao:</strong> Pare a instancia anterior no IntelliJ (botao Stop vermelho no console). Ou mude a porta em <code>application.properties</code>: <code>server.port=8081</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">Erro 10 — LazyInitializationException</div>
+      <h4>LazyInitializationException: could not initialize proxy - no Session</h4>
+      <p><strong>Sintoma:</strong> <code>org.hibernate.LazyInitializationException: failed to lazily initialize a collection of role: Medico.consultas - could not initialize proxy - no Session</code></p>
+      <p><strong>Causa:</strong> Voce esta tentando acessar um relacionamento lazy (carregado sob demanda) fora de uma sessao JPA ativa — ou seja, apos o metodo do Controller ter encerrado a transacao.</p>
+      <p><strong>Solucao:</strong> A forma mais simples e segura e usar DTOs — ao converter a entidade para DTO dentro do metodo @Transactional, todos os dados necessarios sao carregados antes da sessao fechar. Nunca retorne entidades com relacionamentos lazy diretamente no Controller.</p>
+    </div>
+
+    <hr class="divisor"/>
+
+    <div class="box box-info">
+      <strong>Checklist de verificacao ao criar um novo recurso</strong>
+      <ul>
+        <li>Entidade com @Entity, @Id, @GeneratedValue, @NoArgsConstructor</li>
+        <li>DTOs com record para: Cadastro (entrada), Listagem (saida), Atualizacao (PUT)</li>
+        <li>Validacoes @NotBlank/@NotNull nos campos obrigatorios do DTO de Cadastro</li>
+        <li>@Valid no campo de DTO aninhado E no parametro do Controller</li>
+        <li>Repository extendendo JpaRepository com os tipos corretos</li>
+        <li>Controller com @RestController e @RequestMapping</li>
+        <li>@Transactional nos metodos POST, PUT e DELETE</li>
+        <li>@PathVariable para ids na URL e @RequestBody para JSON no corpo</li>
+        <li>Metodo atualizarInformacoes() com null-check em cada campo</li>
+        <li>Retornar DTOs nos GETs, nao entidades</li>
+      </ul>
+    </div>
+
+    <div class="rodape">
+      <p>Apostila — API REST com Spring Boot · SistemaVollMed · Will-firmino</p>
+      <p>Material didatico para ADS — Analise e Desenvolvimento de Sistemas.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const sections = document.querySelectorAll('section[id]');
+  const links    = document.querySelectorAll('.sidebar nav a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('ativo'));
+        const ativo = document.querySelector(`.sidebar nav a[href="#${entry.target.id}"]`);
+        if (ativo) ativo.classList.add('ativo');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+<script>
+  const themeToggle = document.getElementById('themeToggle');
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeToggle.textContent = dark ? '☀️' : '🌙';
+    themeToggle.title = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+    document.documentElement.style.background = '';
+  }
+  applyTheme(localStorage.getItem('theme') === 'dark');
+  themeToggle.addEventListener('click', () => {
+    const isDark = document.body.classList.contains('dark');
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    applyTheme(!isDark);
+  });
+</script>
+
+</body>
+</html>

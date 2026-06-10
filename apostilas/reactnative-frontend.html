@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Apostila — React Native Frontend com Autenticação JWT</title>
+<style>
+  :root {
+    --az-escuro:   #0c2d54;
+    --az-medio:    #1565c0;
+    --az-claro:    #2196f3;
+    --az-suave:    #e3f2fd;
+    --verde:       #1e8449;
+    --amarelo:     #d4ac0d;
+    --roxo:        #6c3483;
+    --laranja:     #ca6f1e;
+    --cinza-bg:    #f0f7ff;
+    --cinza-borda: #bbdefb;
+    --texto:       #0a1929;
+    --sidebar-w:   290px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: var(--texto); background: var(--cinza-bg); line-height: 1.7; }
+
+  .sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: var(--az-escuro); overflow-y: auto; z-index: 100; }
+  .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .sidebar-header h1 { color:#fff; font-size:15px; font-weight:700; line-height:1.4; }
+  .sidebar-header p  { color: #90caf9; font-size:12px; margin-top:4px; }
+  .sidebar nav { padding: 12px 0 40px; }
+  .nav-group-title { color: rgba(255,255,255,.4); font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding: 16px 20px 4px; }
+  .sidebar nav a { display:block; color:rgba(255,255,255,.75); text-decoration:none; font-size:13px; padding: 7px 20px; border-left: 3px solid transparent; transition: all .2s; }
+  .sidebar nav a:hover, .sidebar nav a.ativo { color:#fff; background: rgba(33,150,243,.18); border-left-color: #90caf9; }
+  .sidebar nav a .num { display:inline-block; background: rgba(33,150,243,.25); color:#90caf9; font-size:10px; font-weight:700; width:20px; height:20px; line-height:20px; text-align:center; border-radius:4px; margin-right:8px; }
+  .sidebar::-webkit-scrollbar { width:4px; }
+  .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:2px; }
+
+  .content { margin-left: var(--sidebar-w); padding: 0 0 80px; }
+
+  .hero { background: linear-gradient(135deg, var(--az-escuro) 0%, var(--az-medio) 100%); color:#fff; padding: 60px 60px 50px; }
+  .hero h1 { font-size:32px; font-weight:800; margin-bottom:10px; }
+  .hero p   { font-size:16px; opacity:.85; max-width:640px; }
+  .badges   { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
+  .badge { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); color:#fff; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; }
+
+  section { max-width:900px; margin:0 auto; padding:50px 60px 10px; }
+  section:first-of-type { padding-top:40px; }
+
+  .section-title { display:flex; align-items:center; gap:14px; margin-bottom:24px; padding-bottom:14px; border-bottom: 2px solid var(--cinza-borda); }
+  .section-num { background: var(--az-claro); color:#fff; font-size:13px; font-weight:800; min-width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:8px; }
+  .section-title h2 { font-size:22px; color: var(--az-escuro); }
+
+  h3 { font-size:16px; color: var(--az-medio); margin:28px 0 10px; padding-left:12px; border-left:3px solid var(--az-claro); }
+  p { margin-bottom:14px; font-size:15px; }
+
+  .box { border-radius:8px; padding:16px 20px; margin:20px 0; font-size:14px; }
+  .box-dica  { background:#e3f2fd; border-left:4px solid var(--az-claro); }
+  .box-aviso { background:#fef9e7; border-left:4px solid var(--amarelo); }
+  .box-info  { background:#eafaf1; border-left:4px solid var(--verde); }
+  .box-erro  { background:#fff0f0; border-left:4px solid #e53935; }
+  .box-azul  { background:#e8eaf6; border-left:4px solid #3f51b5; }
+  .box-roxo  { background:#f3eafc; border-left:4px solid var(--roxo); }
+  .box strong { font-weight:700; display:block; margin-bottom:4px; }
+  .box ul, .box ol { padding-left:18px; margin-top:6px; line-height:2; }
+
+  .diagrama { background:#0a1929; color:#a9b7c6; font-family:'Courier New', monospace; font-size:13px; padding:24px; border-radius:8px; margin:20px 0; line-height:1.8; overflow-x:auto; }
+  .diagrama pre { white-space: pre; }
+  .diagrama .dest   { color:#90caf9; font-weight:700; }
+  .diagrama .verde  { color:#6dbf67; }
+  .diagrama .amarelo{ color:#ffd700; }
+  .diagrama .roxo   { color:#c792ea; }
+  .diagrama .kw     { color:#c084fc; }
+  .diagrama .fn     { color:#60a5fa; }
+  .diagrama .str    { color:#86efac; }
+  .diagrama .cm     { color:#37526e; font-style:italic; }
+  .diagrama .an     { color:#34d399; }
+  .diagrama .nm     { color:#fb923c; }
+  .diagrama .tg     { color:#7ec8e3; }
+  .diagrama .at     { color:#fbbf24; }
+  .diagrama .pp     { color:#94a3b8; }
+
+  table { width:100%; border-collapse:collapse; margin:20px 0; font-size:14px; }
+  th    { background: var(--az-escuro); color:#fff; padding:10px 14px; text-align:left; font-weight:600; }
+  td    { padding:9px 14px; border-bottom:1px solid var(--cinza-borda); }
+  tr:nth-child(even) td { background: var(--az-suave); }
+
+  code:not([class]) { background:#dbeafe; color:#1565c0; padding:2px 6px; border-radius:4px; font-size:13px; font-family:'Courier New', monospace; }
+
+  hr.divisor { border:none; border-top:1px solid var(--cinza-borda); margin:40px 0; }
+
+  .cards-etapas { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:14px; margin:24px 0; }
+  .card-etapa { background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px; padding:18px 16px; border-top:4px solid var(--az-claro); }
+  .card-etapa .num { font-size:11px; font-weight:700; color:var(--az-claro); text-transform:uppercase; letter-spacing:.08em; }
+  .card-etapa h4   { font-size:15px; font-weight:700; color:var(--az-escuro); margin:4px 0 8px; }
+  .card-etapa p    { font-size:13px; color:#555; margin:0; line-height:1.55; }
+  .card-etapa.c1 { border-top-color:#2196f3; } .card-etapa.c1 .num { color:#1565c0; }
+  .card-etapa.c2 { border-top-color:#00bcd4; } .card-etapa.c2 .num { color:#00838f; }
+  .card-etapa.c3 { border-top-color:#4caf50; } .card-etapa.c3 .num { color:#2e7d32; }
+  .card-etapa.c4 { border-top-color:#ff9800; } .card-etapa.c4 .num { color:#e65100; }
+  .card-etapa.c5 { border-top-color:#9c27b0; } .card-etapa.c5 .num { color:#6a1b9a; }
+  .card-etapa.c6 { border-top-color:#e91e63; } .card-etapa.c6 .num { color:#880e4f; }
+
+  .processo { display:flex; flex-direction:column; gap:0; margin:24px 0; position:relative; }
+  .processo::before { content:''; position:absolute; left:22px; top:28px; bottom:28px; width:2px; background: var(--cinza-borda); }
+  .processo-item { display:flex; gap:20px; align-items:flex-start; padding:12px 0; position:relative; }
+  .processo-num { width:44px; height:44px; flex-shrink:0; background:var(--az-claro); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; z-index:1; }
+  .processo-body { flex:1; }
+  .processo-body h4 { font-size:15px; font-weight:700; color:var(--az-escuro); margin-bottom:4px; }
+  .processo-body p  { font-size:14px; margin:0; color:#555; }
+
+  .comparativo { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0; }
+  .comp-card { background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px; padding:18px; }
+  .comp-card h4 { font-size:14px; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .comp-card ul { padding-left:16px; font-size:13.5px; line-height:2; color:#444; }
+
+  .tag-verde { background:#eafaf1; color:var(--verde);    border:1px solid #a9dfbf; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-az    { background:#e3f2fd; color:var(--az-medio); border:1px solid #90caf9; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-roxo  { background:#f3eafc; color:var(--roxo);     border:1px solid #d7bde2; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+
+  .exemplo-real { background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px; padding:20px 22px; margin:20px 0; }
+  .exemplo-real .label { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--az-claro); margin-bottom:8px; }
+  .exemplo-real h4 { font-size:16px; font-weight:700; color:var(--az-escuro); margin-bottom:10px; }
+  .exemplo-real p  { font-size:14px; margin-bottom:10px; color:#444; }
+  .exemplo-real p:last-child { margin-bottom:0; }
+
+  .arquivo-label { display:inline-block; background:#0a1929; color:#90caf9; font-family:'Courier New',monospace; font-size:12px; font-weight:700; padding:4px 12px; border-radius:6px 6px 0 0; margin-bottom:-4px; }
+
+  .rodape { text-align:center; margin-top:50px; color:#888; font-size:13px; }
+  .rodape p { margin-bottom:4px; }
+
+  @media (max-width:768px) {
+    .sidebar { display:none; }
+    .content { margin-left:0; }
+    section { padding:30px 24px 10px; }
+    .hero { padding:40px 24px 30px; }
+    .comparativo { grid-template-columns:1fr; }
+    .cards-etapas { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:480px) { .cards-etapas { grid-template-columns:1fr; } }
+</style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    .apostila-topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 300;
+      height: 60px;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .topbar-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      background: #fff1f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s, color .15s, border-color .15s;
+      white-space: nowrap;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .topbar-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      flex: 1;
+      text-align: center;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .theme-toggle {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #fdf2f2;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, border-color .15s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .theme-toggle:hover { background: #fff1f2; border-color: #fecaca; }
+    .sidebar { top: 60px !important; height: calc(100vh - 60px) !important; }
+    .content  { padding-top: 60px; }
+    body.dark {
+      --cinza-bg:    #111010;
+      --az-suave:    #1c1919;
+      --cinza-borda: #3a2e2e;
+      --texto:       #f2e8e8;
+    }
+    body.dark { background: #111010 !important; color: #f2e8e8; }
+    body.dark .apostila-topbar { background: rgba(17,16,16,.96); border-bottom-color: #3a2e2e; }
+    body.dark .topbar-back { color: #fca5a5; background: #1c1919; border-color: #3a2e2e; }
+    body.dark .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    body.dark .topbar-title { color: #fca5a5; }
+    body.dark .theme-toggle { background: #1c1919; border-color: #3a2e2e; }
+    body.dark .box-dica  { background: #1a1515; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-aviso { background: #1a1811; border-left-color: #f59e0b; color: #f2e8e8; }
+    body.dark .box-info  { background: #111a13; border-left-color: #22c55e; color: #f2e8e8; }
+    body.dark .box-erro  { background: #1c1213; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-azul  { background: #111520; border-left-color: #60a5fa; color: #f2e8e8; }
+    body.dark .box-roxo  { background: #15111e; border-left-color: #a78bfa; color: #f2e8e8; }
+    body.dark td { border-color: #3a2e2e !important; color: #f2e8e8; }
+    body.dark tr:nth-child(even) td { background: #1c1919; }
+    body.dark .card-etapa, body.dark .comp-card, body.dark .exemplo-real {
+      background: #1c1919; border-color: #3a2e2e; color: #f2e8e8;
+    }
+    body.dark .card-etapa p, body.dark .comp-card ul { color: #c9a8a8; }
+    body.dark .card-etapa h4, body.dark .processo-body h4 { color: #f2e8e8; }
+    body.dark .processo-body p { color: #c9a8a8; }
+    body.dark .section-title h2 { color: #fca5a5; }
+    body.dark h3 { color: #f87171; }
+    body.dark p, body.dark li { color: #f2e8e8; }
+    body.dark code:not([class]) { background: #1c1919; color: #f87171; border-color: #3a2e2e; }
+  </style>
+  <script>if(localStorage.getItem('theme')==='dark')document.documentElement.style.background='#111010';</script>
+</head>
+<body>
+<script>if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark');</script>
+
+<header class="apostila-topbar">
+  <a class="topbar-back" href="../index.html">← Início</a>
+  <span class="topbar-title">React Native Frontend · Autenticação JWT</span>
+  <button class="theme-toggle" id="themeToggle" title="Alternar modo claro/escuro">🌙</button>
+</header>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>React Native<br>Frontend JWT</h1>
+    <p>Apostila completa — Expo · ADS</p>
+  </div>
+  <nav>
+    <div class="nav-group-title">Fundamentos</div>
+    <a href="#s1"><span class="num">1</span> O que é React Native?</a>
+    <a href="#s2"><span class="num">2</span> Criando o projeto Expo</a>
+    <a href="#s3"><span class="num">3</span> Estrutura de pastas</a>
+    <a href="#s4"><span class="num">4</span> Instalando dependências</a>
+
+    <div class="nav-group-title">Núcleo da App</div>
+    <a href="#s5"><span class="num">5</span> authService — API calls</a>
+    <a href="#s6"><span class="num">6</span> AuthContext — estado global</a>
+    <a href="#s7"><span class="num">7</span> Navegação com React Navigation</a>
+    <a href="#s8"><span class="num">8</span> App.js — raiz do projeto</a>
+
+    <div class="nav-group-title">Telas</div>
+    <a href="#s9"><span class="num">9</span> LoginScreen</a>
+    <a href="#s10"><span class="num">10</span> CadastroScreen</a>
+    <a href="#s11"><span class="num">11</span> HomeScreen</a>
+    <a href="#s12"><span class="num">12</span> Componentes reutilizáveis</a>
+
+    <div class="nav-group-title">Referência</div>
+    <a href="#s13"><span class="num">13</span> Conceitos React Native</a>
+    <a href="#s14"><span class="num">14</span> Erros comuns</a>
+  </nav>
+</aside>
+
+<main class="content">
+
+  <div class="hero">
+    <h1>React Native Frontend — Do Zero ao App com JWT</h1>
+    <p>Apostila completa para construir o aplicativo mobile React Native que se conecta
+      ao backend Spring Security. Você vai criar todas as telas, o serviço de autenticação,
+      o contexto global e a navegação condicional passo a passo.</p>
+    <div class="badges">
+      <span class="badge">React Native</span>
+      <span class="badge">Expo SDK 51+</span>
+      <span class="badge">React Navigation 6</span>
+      <span class="badge">Axios</span>
+      <span class="badge">AsyncStorage</span>
+      <span class="badge">Context API</span>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════ SEÇÃO 1 ══════════════════════════════════ -->
+  <section id="s1">
+    <div class="section-title">
+      <div class="section-num">1</div>
+      <h2>O que é React Native?</h2>
+    </div>
+
+    <p><strong>React Native</strong> é um framework criado pelo Meta que permite construir aplicativos móveis para Android e iOS usando JavaScript e React. Ao contrário de apps web responsivos, os componentes React Native se traduzem em elementos nativos reais da plataforma — botões, campos de texto, listas — garantindo performance e aparência nativa.</p>
+
+    <p>Nesta apostila, você usa o <strong>Expo</strong>, uma camada sobre o React Native que simplifica o setup, fornece ferramentas de desenvolvimento e elimina a necessidade de configurar Xcode ou Android Studio para rodar o projeto.</p>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4><span class="tag-az">HTML/CSS</span> &nbsp;Web</h4>
+        <ul>
+          <li><code>&lt;div&gt;</code> → <code>&lt;View&gt;</code></li>
+          <li><code>&lt;p&gt;</code> → <code>&lt;Text&gt;</code></li>
+          <li><code>&lt;input&gt;</code> → <code>&lt;TextInput&gt;</code></li>
+          <li><code>&lt;button&gt;</code> → <code>&lt;TouchableOpacity&gt;</code></li>
+          <li><code>&lt;img&gt;</code> → <code>&lt;Image&gt;</code></li>
+          <li>CSS normal → <code>StyleSheet.create({})</code></li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4><span class="tag-verde">React Native</span> &nbsp;Mobile</h4>
+        <ul>
+          <li>Componentes = elementos nativos reais</li>
+          <li>Flexbox por padrão (sem float/grid)</li>
+          <li>Sem <code>px</code> — unidades são density-independent</li>
+          <li>Sem <code>onClick</code> — usa <code>onPress</code></li>
+          <li>Navegação com React Navigation (não <code>&lt;a&gt;</code>)</li>
+          <li>Estado gerenciado por <code>useState</code> / Context</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Componentes essenciais que você vai usar</h3>
+    <table>
+      <tr><th>Componente</th><th>Equivalente Web</th><th>Para que serve</th></tr>
+      <tr><td><code>View</code></td><td><code>&lt;div&gt;</code></td><td>Container genérico para layout</td></tr>
+      <tr><td><code>Text</code></td><td><code>&lt;p&gt;, &lt;span&gt;, &lt;h1&gt;</code></td><td>Exibir qualquer texto na tela</td></tr>
+      <tr><td><code>TextInput</code></td><td><code>&lt;input&gt;</code></td><td>Campo de digitação do usuário</td></tr>
+      <tr><td><code>TouchableOpacity</code></td><td><code>&lt;button&gt;</code></td><td>Botão com feedback visual (opacidade)</td></tr>
+      <tr><td><code>ScrollView</code></td><td><code>overflow: scroll</code></td><td>Área de conteúdo com scroll</td></tr>
+      <tr><td><code>ActivityIndicator</code></td><td>spinner CSS</td><td>Indicador de carregamento nativo</td></tr>
+      <tr><td><code>Alert</code></td><td><code>window.alert()</code></td><td>Diálogo de alerta nativo do SO</td></tr>
+      <tr><td><code>StyleSheet</code></td><td>CSS</td><td>Define estilos em objeto JavaScript</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 2 ══════════════════════════════════ -->
+  <section id="s2">
+    <div class="section-title">
+      <div class="section-num">2</div>
+      <h2>Criando o Projeto Expo</h2>
+    </div>
+
+    <p>O Expo CLI cria toda a estrutura inicial do projeto com um único comando. Você precisa ter o <strong>Node.js 18+</strong> instalado.</p>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Criar o projeto</h4>
+          <p>Execute no terminal na pasta onde deseja criar o projeto.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Escolher o template</h4>
+          <p>Selecione <strong>Blank (JavaScript)</strong> — começa limpo, sem TypeScript.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Entrar na pasta e rodar</h4>
+          <p>Inicie o servidor de desenvolvimento e escaneie o QR Code com o app Expo Go no celular.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagrama"><pre><span class="cm"># 1. Criar o projeto (substitua "MeuApp" pelo nome que quiser)</span>
+<span class="verde">npx create-expo-app MeuApp</span>
+
+<span class="cm"># 2. Entrar na pasta do projeto</span>
+<span class="verde">cd MeuApp</span>
+
+<span class="cm"># 3. Iniciar o servidor de desenvolvimento</span>
+<span class="verde">npx expo start</span>
+
+<span class="cm"># No terminal aparecerá um QR Code.
+# Escaneie com o app "Expo Go" no celular Android/iOS
+# ou pressione:
+#   a → abre no emulador Android
+#   i → abre no simulador iOS (Mac apenas)</span></pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 Expo Go — teste sem instalar nada</strong>
+      Baixe o app <strong>Expo Go</strong> na Play Store ou App Store. Com ele, você escaneia o QR Code e vê o app rodando no seu celular real sem precisar compilar nada. Toda vez que salvar um arquivo, o app recarrega automaticamente.
+    </div>
+
+    <div class="box box-aviso">
+      <strong>⚠️ Celular e computador na mesma rede Wi-Fi</strong>
+      Para o Expo Go funcionar, o celular e o computador com o servidor Expo precisam estar na mesma rede Wi-Fi. Se estiverem em redes diferentes, use o modo túnel: <code>npx expo start --tunnel</code> (requer <code>npm install -g @expo/ngrok</code>).
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 3 ══════════════════════════════════ -->
+  <section id="s3">
+    <div class="section-title">
+      <div class="section-num">3</div>
+      <h2>Estrutura de Pastas</h2>
+    </div>
+
+    <p>O projeto gerado pelo Expo começa simples. Você vai criar as pastas e arquivos adicionais para organizar o código de forma profissional.</p>
+
+    <div class="diagrama"><pre><span class="dest">MeuApp/</span>
+<span class="cm">│</span>
+<span class="amarelo">├── App.js</span>                   <span class="cm">← raiz: providers e navegação</span>
+<span class="cm">├── app.json</span>                 <span class="cm">← configurações do Expo (nome, ícone)</span>
+<span class="cm">├── package.json</span>             <span class="cm">← dependências do projeto</span>
+<span class="cm">│</span>
+<span class="dest">└── src/</span>                     <span class="cm">← TODO o seu código fica aqui</span>
+<span class="cm">    │</span>
+<span class="verde">    ├── services/</span>
+<span class="cm">    │   └── authService.js</span>   <span class="cm">← chamadas à API (login, logout, token)</span>
+<span class="cm">    │</span>
+<span class="verde">    ├── context/</span>
+<span class="cm">    │   └── AuthContext.js</span>   <span class="cm">← estado global de autenticação</span>
+<span class="cm">    │</span>
+<span class="verde">    ├── navigation/</span>
+<span class="cm">    │   └── AppNavigator.js</span>  <span class="cm">← define as stacks e rotas</span>
+<span class="cm">    │</span>
+<span class="verde">    ├── screens/</span>
+<span class="cm">    │   ├── LoginScreen.js</span>   <span class="cm">← tela de login</span>
+<span class="cm">    │   ├── CadastroScreen.js</span><span class="cm">← tela de cadastro</span>
+<span class="cm">    │   └── HomeScreen.js</span>    <span class="cm">← tela principal protegida</span>
+<span class="cm">    │</span>
+<span class="verde">    └── components/</span>
+<span class="cm">        ├── Botao.js</span>         <span class="cm">← botão reutilizável</span>
+<span class="cm">        └── CampoTexto.js</span>    <span class="cm">← input reutilizável</span></pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 Por que separar em pastas?</strong>
+      Separar <code>screens/</code>, <code>services/</code>, <code>context/</code> e <code>components/</code> é uma convenção amplamente adotada em projetos React Native. Ela facilita encontrar arquivos, reutilizar código e trabalhar em equipe.
+    </div>
+
+    <p>Crie as pastas no terminal:</p>
+    <div class="diagrama"><pre><span class="verde">mkdir -p src/services src/context src/navigation src/screens src/components</span></pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 4 ══════════════════════════════════ -->
+  <section id="s4">
+    <div class="section-title">
+      <div class="section-num">4</div>
+      <h2>Instalando as Dependências</h2>
+    </div>
+
+    <p>Instale todas as bibliotecas necessárias de uma vez. O comando <code>npx expo install</code> garante que as versões sejam compatíveis com o SDK Expo instalado.</p>
+
+    <div class="diagrama"><pre><span class="cm"># Navegação entre telas</span>
+<span class="verde">npx expo install @react-navigation/native</span>
+<span class="verde">npx expo install @react-navigation/native-stack</span>
+<span class="verde">npx expo install react-native-screens react-native-safe-area-context</span>
+
+<span class="cm"># Chamadas HTTP à API Spring Boot</span>
+<span class="verde">npx expo install axios</span>
+
+<span class="cm"># Armazenamento local do token JWT no dispositivo</span>
+<span class="verde">npx expo install @react-native-async-storage/async-storage</span></pre></div>
+
+    <table>
+      <tr><th>Biblioteca</th><th>Versão típica</th><th>Função no projeto</th></tr>
+      <tr><td><code>@react-navigation/native</code></td><td>^6.x</td><td>Base da navegação — provê o <code>NavigationContainer</code></td></tr>
+      <tr><td><code>@react-navigation/native-stack</code></td><td>^6.x</td><td>Stack navigator — empilha e desempilha telas</td></tr>
+      <tr><td><code>react-native-screens</code></td><td>^3.x</td><td>Otimização nativa de performance das telas</td></tr>
+      <tr><td><code>react-native-safe-area-context</code></td><td>^4.x</td><td>Respeita notch e barra de status do dispositivo</td></tr>
+      <tr><td><code>axios</code></td><td>^1.x</td><td>Cliente HTTP com suporte a interceptors e headers</td></tr>
+      <tr><td><code>@react-native-async-storage/async-storage</code></td><td>^1.x</td><td>Persiste o token JWT entre sessões do app</td></tr>
+    </table>
+
+    <div class="box box-info">
+      <strong>✅ Verifique a instalação</strong>
+      Após instalar, abra o <code>package.json</code> e confirme que todas as bibliotecas aparecem em <code>"dependencies"</code>. Se alguma estiver faltando, rode novamente o comando de instalação para ela.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 5 ══════════════════════════════════ -->
+  <section id="s5">
+    <div class="section-title">
+      <div class="section-num">5</div>
+      <h2>authService — Comunicação com a API</h2>
+    </div>
+
+    <p>O <code>authService.js</code> centraliza toda comunicação com o backend. Nenhuma tela deve chamar o Axios diretamente — elas usam as funções deste arquivo. Isso facilita manutenção: se a URL da API mudar, você altera em um único lugar.</p>
+
+    <div class="box box-erro">
+      <strong>🚨 URL da API — atenção ao ambiente</strong>
+      <ul>
+        <li><strong>Emulador Android:</strong> use <code>http://10.0.2.2:8080</code> — o emulador mapeia este IP para o <code>localhost</code> da máquina host</li>
+        <li><strong>Dispositivo físico / iOS Simulator:</strong> use o IP local da sua máquina, ex: <code>http://192.168.1.10:8080</code></li>
+        <li>Descubra seu IP com <code>ipconfig</code> (Windows) ou <code>ifconfig</code> (Mac/Linux)</li>
+      </ul>
+    </div>
+
+    <div class="arquivo-label">src/services/authService.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> axios <span class="kw">from</span> <span class="str">'axios'</span>;
+<span class="kw">import</span> AsyncStorage <span class="kw">from</span> <span class="str">'@react-native-async-storage/async-storage'</span>;
+
+<span class="cm">// ─── URL base da API ───────────────────────────────────────────
+// Emulador Android → 10.0.2.2  |  Dispositivo físico → IP local</span>
+<span class="kw">const</span> API_URL = <span class="str">'http://10.0.2.2:8080/api'</span>;
+
+<span class="cm">// Chaves usadas no AsyncStorage</span>
+<span class="kw">const</span> TOKEN_KEY = <span class="str">'@jwt_token'</span>;
+<span class="kw">const</span> EMAIL_KEY = <span class="str">'@user_email'</span>;
+
+
+<span class="cm">// ─── LOGIN ─────────────────────────────────────────────────────
+// Envia credenciais, recebe JWT e salva no dispositivo</span>
+<span class="kw">export async function</span> <span class="fn">login</span>(email, senha) {
+  <span class="kw">const</span> response = <span class="kw">await</span> axios.<span class="fn">post</span>(`${API_URL}/auth/login`, {
+    email,
+    senha,
+  });
+
+  <span class="kw">const</span> { token } = response.data;
+
+  <span class="cm">// Salva token e email para uso futuro (persiste entre sessões)</span>
+  <span class="kw">await</span> AsyncStorage.<span class="fn">setItem</span>(TOKEN_KEY, token);
+  <span class="kw">await</span> AsyncStorage.<span class="fn">setItem</span>(EMAIL_KEY, email);
+
+  <span class="kw">return</span> response.data;
+}
+
+
+<span class="cm">// ─── CADASTRO ──────────────────────────────────────────────────
+// Cria novo usuário no backend (rota pública)</span>
+<span class="kw">export async function</span> <span class="fn">cadastrar</span>(email, senha) {
+  <span class="kw">const</span> response = <span class="kw">await</span> axios.<span class="fn">post</span>(`${API_URL}/auth/cadastro`, {
+    email,
+    senha,
+  });
+  <span class="kw">return</span> response.data;
+}
+
+
+<span class="cm">// ─── LOGOUT ────────────────────────────────────────────────────
+// Remove dados locais (JWT é stateless — não há sessão no servidor)</span>
+<span class="kw">export async function</span> <span class="fn">logout</span>() {
+  <span class="kw">await</span> AsyncStorage.<span class="fn">removeItem</span>(TOKEN_KEY);
+  <span class="kw">await</span> AsyncStorage.<span class="fn">removeItem</span>(EMAIL_KEY);
+}
+
+
+<span class="cm">// ─── LER TOKEN ─────────────────────────────────────────────────
+// Retorna o token salvo ou null se não houver</span>
+<span class="kw">export async function</span> <span class="fn">getToken</span>() {
+  <span class="kw">return</span> AsyncStorage.<span class="fn">getItem</span>(TOKEN_KEY);
+}
+
+
+<span class="cm">// ─── LER EMAIL ─────────────────────────────────────────────────</span>
+<span class="kw">export async function</span> <span class="fn">getEmail</span>() {
+  <span class="kw">return</span> AsyncStorage.<span class="fn">getItem</span>(EMAIL_KEY);
+}
+
+
+<span class="cm">// ─── INSTÂNCIA AXIOS AUTENTICADA ───────────────────────────────
+// Cria um cliente Axios com o header Authorization já configurado.
+// Use esta função em TODAS as chamadas a rotas protegidas.</span>
+<span class="kw">export async function</span> <span class="fn">apiAutenticada</span>() {
+  <span class="kw">const</span> token = <span class="kw">await</span> <span class="fn">getToken</span>();
+
+  <span class="kw">return</span> axios.<span class="fn">create</span>({
+    baseURL: API_URL,
+    headers: {
+      <span class="str">'Authorization'</span>: `Bearer ${token}`,
+      <span class="str">'Content-Type'</span>:  <span class="str">'application/json'</span>,
+    },
+  });
+}</pre></div>
+
+    <div class="box box-roxo">
+      <strong>🔌 Por que <code>apiAutenticada()</code> retorna uma função async?</strong>
+      Porque ela precisa primeiro ler o token do AsyncStorage — operação assíncrona (acessa disco). Só depois de ter o token ela cria a instância Axios com o header correto. Por isso você sempre usa <code>await apiAutenticada()</code>.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 6 ══════════════════════════════════ -->
+  <section id="s6">
+    <div class="section-title">
+      <div class="section-num">6</div>
+      <h2>AuthContext — Estado Global de Autenticação</h2>
+    </div>
+
+    <p>O <strong>Context API</strong> do React é a forma de compartilhar dados entre componentes sem precisar passar props manualmente de tela em tela. O <code>AuthContext</code> guarda se o usuário está logado e disponibiliza funções de login/logout para qualquer tela do app.</p>
+
+    <h3>Por que precisamos de um Context?</h3>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4>Sem Context (problemático)</h4>
+        <ul>
+          <li>App.js tem <code>token</code> no estado</li>
+          <li>Precisa passar <code>token</code> como prop para Stack</li>
+          <li>Stack passa para cada Screen</li>
+          <li>Screen passa para cada Component</li>
+          <li>Qualquer mudança quebra a cadeia</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4><span class="tag-verde">Com Context</span></h4>
+        <ul>
+          <li><code>AuthProvider</code> envolve o app</li>
+          <li>Qualquer tela usa <code>useAuth()</code></li>
+          <li>Sem passar props entre telas</li>
+          <li>Estado centralizado e consistente</li>
+          <li>Fácil de manter e escalar</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="arquivo-label">src/context/AuthContext.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React, {
+  createContext,
+  useState,
+  useEffect,
+  useContext,
+} <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> {
+  login  <span class="kw">as</span> loginService,
+  logout <span class="kw">as</span> logoutService,
+  cadastrar <span class="kw">as</span> cadastrarService,
+  getToken,
+  getEmail,
+} <span class="kw">from</span> <span class="str">'../services/authService'</span>;
+
+<span class="cm">// 1. Cria o objeto de contexto (vazio por enquanto)</span>
+<span class="kw">const</span> AuthContext = <span class="fn">createContext</span>();
+
+
+<span class="cm">// 2. Provider: componente que envolve o app e fornece os dados</span>
+<span class="kw">export function</span> <span class="fn">AuthProvider</span>({ children }) {
+  <span class="kw">const</span> [token,    setToken]    = <span class="fn">useState</span>(<span class="kw">null</span>);
+  <span class="kw">const</span> [email,    setEmail]    = <span class="fn">useState</span>(<span class="kw">null</span>);
+  <span class="kw">const</span> [loading,  setLoading]  = <span class="fn">useState</span>(<span class="kw">true</span>);  <span class="cm">// aguarda AsyncStorage</span>
+
+  <span class="cm">// Ao abrir o app, verifica se há sessão anterior salva</span>
+  <span class="fn">useEffect</span>(() => {
+    <span class="kw">async function</span> <span class="fn">restaurarSessao</span>() {
+      <span class="kw">const</span> [t, e] = <span class="kw">await</span> Promise.<span class="fn">all</span>([<span class="fn">getToken</span>(), <span class="fn">getEmail</span>()]);
+      <span class="fn">setToken</span>(t);
+      <span class="fn">setEmail</span>(e);
+      <span class="fn">setLoading</span>(<span class="kw">false</span>);
+    }
+    <span class="fn">restaurarSessao</span>();
+  }, []);
+
+
+  <span class="cm">// Função de login: chama o service e atualiza o estado global</span>
+  <span class="kw">async function</span> <span class="fn">handleLogin</span>(emailInput, senhaInput) {
+    <span class="kw">const</span> data = <span class="kw">await</span> <span class="fn">loginService</span>(emailInput, senhaInput);
+    <span class="fn">setToken</span>(data.token);
+    <span class="fn">setEmail</span>(emailInput);
+  }
+
+  <span class="cm">// Função de cadastro: cria conta e já faz login automático</span>
+  <span class="kw">async function</span> <span class="fn">handleCadastro</span>(emailInput, senhaInput) {
+    <span class="kw">await</span> <span class="fn">cadastrarService</span>(emailInput, senhaInput);
+    <span class="kw">await</span> <span class="fn">handleLogin</span>(emailInput, senhaInput);
+  }
+
+  <span class="cm">// Função de logout: limpa o estado e o AsyncStorage</span>
+  <span class="kw">async function</span> <span class="fn">handleLogout</span>() {
+    <span class="kw">await</span> <span class="fn">logoutService</span>();
+    <span class="fn">setToken</span>(<span class="kw">null</span>);
+    <span class="fn">setEmail</span>(<span class="kw">null</span>);
+  }
+
+  <span class="cm">// Tudo que o contexto expõe para as telas</span>
+  <span class="kw">const</span> valor = {
+    token,
+    email,
+    loading,
+    estaLogado: !!token,           <span class="cm">// booleano conveniente</span>
+    handleLogin,
+    handleCadastro,
+    handleLogout,
+  };
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;AuthContext.Provider</span> <span class="at">value</span>=<span class="str">{valor}</span><span class="tg">&gt;</span>
+      {children}
+    <span class="tg">&lt;/AuthContext.Provider&gt;</span>
+  );
+}
+
+
+<span class="cm">// 3. Hook personalizado — uso: const { token, handleLogin } = useAuth()</span>
+<span class="kw">export function</span> <span class="fn">useAuth</span>() {
+  <span class="kw">const</span> ctx = <span class="fn">useContext</span>(AuthContext);
+  <span class="kw">if</span> (!ctx) <span class="kw">throw new</span> Error(<span class="str">'useAuth deve ser usado dentro de AuthProvider'</span>);
+  <span class="kw">return</span> ctx;
+}</pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 O que é <code>loading: true</code> no início?</strong>
+      Quando o app abre, o <code>useEffect</code> começa a ler o AsyncStorage. Esse processo é assíncrono e leva alguns milissegundos. Se o app renderizar antes de terminar, pode mostrar a tela de Login mesmo com o usuário já logado. O estado <code>loading</code> impede isso: enquanto <code>true</code>, o app não renderiza nada.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 7 ══════════════════════════════════ -->
+  <section id="s7">
+    <div class="section-title">
+      <div class="section-num">7</div>
+      <h2>Navegação com React Navigation</h2>
+    </div>
+
+    <p>O React Navigation gerencia as telas do app como uma <strong>pilha</strong> (stack): você empilha telas ao navegar para frente e desempilha ao voltar. O ponto mais importante é a <strong>navegação condicional</strong>: o app exibe telas diferentes dependendo se o usuário está logado ou não.</p>
+
+    <h3>Como funciona a navegação condicional</h3>
+
+    <div class="diagrama"><pre><span class="cm">            ┌─────────────────────────────────────┐</span>
+<span class="cm">            │           RootNavigator              │</span>
+<span class="cm">            │                                     │</span>
+<span class="cm">            │   token existe?                     │</span>
+<span class="cm">            │      ├── SIM → Stack Autenticada    │</span>
+<span class="cm">            │      │           └── HomeScreen     │</span>
+<span class="cm">            │      │                              │</span>
+<span class="cm">            │      └── NÃO → Stack Pública        │</span>
+<span class="cm">            │                  ├── LoginScreen    │</span>
+<span class="cm">            │                  └── CadastroScreen │</span>
+<span class="cm">            └─────────────────────────────────────┘</span>
+<span class="cm">
+  Quando handleLogin() é chamado → token muda → React re-renderiza
+  → RootNavigator troca automaticamente para a Stack Autenticada</span></pre></div>
+
+    <div class="arquivo-label">src/navigation/AppNavigator.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { View, ActivityIndicator } <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { createNativeStackNavigator } <span class="kw">from</span> <span class="str">'@react-navigation/native-stack'</span>;
+<span class="kw">import</span> { useAuth } <span class="kw">from</span> <span class="str">'../context/AuthContext'</span>;
+
+<span class="kw">import</span> LoginScreen    <span class="kw">from</span> <span class="str">'../screens/LoginScreen'</span>;
+<span class="kw">import</span> CadastroScreen <span class="kw">from</span> <span class="str">'../screens/CadastroScreen'</span>;
+<span class="kw">import</span> HomeScreen     <span class="kw">from</span> <span class="str">'../screens/HomeScreen'</span>;
+
+<span class="kw">const</span> Stack = <span class="fn">createNativeStackNavigator</span>();
+
+<span class="kw">export default function</span> <span class="fn">AppNavigator</span>() {
+  <span class="kw">const</span> { estaLogado, loading } = <span class="fn">useAuth</span>();
+
+  <span class="cm">// Aguarda o AsyncStorage ser lido antes de renderizar</span>
+  <span class="kw">if</span> (loading) {
+    <span class="kw">return</span> (
+      <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{{ flex: 1, justifyContent: 'center', alignItems: 'center' }}</span><span class="tg">&gt;</span>
+        <span class="tg">&lt;ActivityIndicator</span> <span class="at">size</span>=<span class="str">"large"</span> <span class="at">color</span>=<span class="str">"#1565c0"</span> <span class="tg">/&gt;</span>
+      <span class="tg">&lt;/View&gt;</span>
+    );
+  }
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;Stack.Navigator</span> <span class="at">screenOptions</span>=<span class="str">{{ headerShown: false }}</span><span class="tg">&gt;</span>
+
+      {estaLogado ? (
+        <span class="cm">/* ── Telas visíveis apenas para usuários logados ── */</span>
+        <span class="tg">&lt;Stack.Screen</span> <span class="at">name</span>=<span class="str">"Home"</span> <span class="at">component</span>=<span class="str">{HomeScreen}</span> <span class="tg">/&gt;</span>
+
+      ) : (
+        <span class="cm">/* ── Telas públicas (sem login) ── */</span>
+        <span class="tg">&lt;&gt;</span>
+          <span class="tg">&lt;Stack.Screen</span> <span class="at">name</span>=<span class="str">"Login"</span>    <span class="at">component</span>=<span class="str">{LoginScreen}</span>    <span class="tg">/&gt;</span>
+          <span class="tg">&lt;Stack.Screen</span> <span class="at">name</span>=<span class="str">"Cadastro"</span> <span class="at">component</span>=<span class="str">{CadastroScreen}</span> <span class="tg">/&gt;</span>
+        <span class="tg">&lt;/&gt;</span>
+      )}
+
+    <span class="tg">&lt;/Stack.Navigator&gt;</span>
+  );
+}</pre></div>
+
+    <div class="box box-azul">
+      <strong>ℹ️ Por que não usar <code>navigation.navigate()</code> para ir ao Home após o login?</strong>
+      Porque com navegação condicional, você não navega explicitamente — o React faz isso automaticamente. Quando <code>handleLogin()</code> atualiza o <code>token</code> no Context, o componente <code>AppNavigator</code> re-renderiza e, como <code>estaLogado</code> agora é <code>true</code>, exibe automaticamente a <code>HomeScreen</code>.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 8 ══════════════════════════════════ -->
+  <section id="s8">
+    <div class="section-title">
+      <div class="section-num">8</div>
+      <h2>App.js — Raiz do Projeto</h2>
+    </div>
+
+    <p>O <code>App.js</code> é o ponto de entrada do app. Ele apenas envolve tudo com os <em>providers</em> necessários — o <code>AuthProvider</code> (estado global) e o <code>NavigationContainer</code> (contexto de navegação).</p>
+
+    <div class="arquivo-label">App.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { NavigationContainer } <span class="kw">from</span> <span class="str">'@react-navigation/native'</span>;
+<span class="kw">import</span> { AuthProvider } <span class="kw">from</span> <span class="str">'./src/context/AuthContext'</span>;
+<span class="kw">import</span> AppNavigator <span class="kw">from</span> <span class="str">'./src/navigation/AppNavigator'</span>;
+
+<span class="kw">export default function</span> <span class="fn">App</span>() {
+  <span class="kw">return</span> (
+    <span class="cm">{/* AuthProvider: fornece token/email/handleLogin para TODO o app */}</span>
+    <span class="tg">&lt;AuthProvider&gt;</span>
+
+      <span class="cm">{/* NavigationContainer: contexto obrigatório do React Navigation */}</span>
+      <span class="tg">&lt;NavigationContainer&gt;</span>
+
+        <span class="cm">{/* AppNavigator: decide qual tela mostrar baseado no login */}</span>
+        <span class="tg">&lt;AppNavigator /&gt;</span>
+
+      <span class="tg">&lt;/NavigationContainer&gt;</span>
+    <span class="tg">&lt;/AuthProvider&gt;</span>
+  );
+}</pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 Ordem dos providers importa</strong>
+      O <code>AuthProvider</code> deve envolver o <code>NavigationContainer</code> porque o <code>AppNavigator</code> (dentro do NavigationContainer) usa o <code>useAuth()</code>. Se a ordem fosse invertida, o hook não encontraria o contexto e lançaria um erro.
+    </div>
+
+    <h3>Hierarquia de componentes</h3>
+    <div class="diagrama"><pre><span class="dest">App</span>
+<span class="cm"> └──</span> <span class="an">AuthProvider</span>           <span class="cm">← fornece: token, email, handleLogin, handleLogout</span>
+<span class="cm">      └──</span> <span class="an">NavigationContainer</span> <span class="cm">← contexto de navegação (obrigatório)</span>
+<span class="cm">           └──</span> <span class="an">AppNavigator</span>  <span class="cm">← lê useAuth() e decide qual Stack mostrar</span>
+<span class="cm">                ├──</span> <span class="fn">LoginScreen</span>    <span class="cm">← usa useAuth().handleLogin</span>
+<span class="cm">                ├──</span> <span class="fn">CadastroScreen</span> <span class="cm">← usa useAuth().handleCadastro</span>
+<span class="cm">                └──</span> <span class="fn">HomeScreen</span>     <span class="cm">← usa useAuth().email e handleLogout</span></pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 9 ══════════════════════════════════ -->
+  <section id="s9">
+    <div class="section-title">
+      <div class="section-num">9</div>
+      <h2>LoginScreen — Tela de Login</h2>
+    </div>
+
+    <p>A tela de login captura o e-mail e a senha, chama o <code>handleLogin</code> do Context e trata os erros. A navegação para a Home acontece automaticamente via Context — sem <code>navigation.navigate()</code>.</p>
+
+    <div class="arquivo-label">src/screens/LoginScreen.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React, { useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> {
+  View, Text, TextInput, TouchableOpacity,
+  StyleSheet, Alert, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView,
+} <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { useAuth } <span class="kw">from</span> <span class="str">'../context/AuthContext'</span>;
+
+<span class="kw">export default function</span> <span class="fn">LoginScreen</span>({ navigation }) {
+  <span class="kw">const</span> [email,      setEmail]      = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [senha,      setSenha]      = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [carregando, setCarregando] = <span class="fn">useState</span>(<span class="kw">false</span>);
+  <span class="kw">const</span> { handleLogin } = <span class="fn">useAuth</span>();
+
+  <span class="kw">async function</span> <span class="fn">fazerLogin</span>() {
+    <span class="cm">// Validação básica antes de chamar a API</span>
+    <span class="kw">if</span> (!email.<span class="fn">trim</span>() || !senha) {
+      Alert.<span class="fn">alert</span>(<span class="str">'Campos obrigatórios'</span>, <span class="str">'Preencha e-mail e senha.'</span>);
+      <span class="kw">return</span>;
+    }
+
+    <span class="fn">setCarregando</span>(<span class="kw">true</span>);
+    <span class="kw">try</span> {
+      <span class="kw">await</span> <span class="fn">handleLogin</span>(email.<span class="fn">trim</span>(), senha);
+      <span class="cm">// Navegação automática via AuthContext — não precisa de navigate()</span>
+
+    } <span class="kw">catch</span> (error) {
+      <span class="cm">// Trata erro da API ou de rede</span>
+      <span class="kw">const</span> msg =
+        error?.response?.data?.erro ||
+        <span class="str">'Não foi possível conectar ao servidor. Verifique a URL da API.'</span>;
+      Alert.<span class="fn">alert</span>(<span class="str">'Erro ao entrar'</span>, msg);
+    } <span class="kw">finally</span> {
+      <span class="fn">setCarregando</span>(<span class="kw">false</span>);
+    }
+  }
+
+  <span class="kw">return</span> (
+    <span class="cm">{/* KeyboardAvoidingView empurra o conteúdo para cima quando
+       o teclado aparece, evitando que cubra os campos */}</span>
+    <span class="tg">&lt;KeyboardAvoidingView</span>
+      <span class="at">style</span>=<span class="str">{{ flex: 1 }}</span>
+      <span class="at">behavior</span>=<span class="str">{Platform.OS === 'ios' ? 'padding' : 'height'}</span>
+    <span class="tg">&gt;</span>
+      <span class="tg">&lt;ScrollView</span> <span class="at">contentContainerStyle</span>=<span class="str">{styles.container}</span>
+                  <span class="at">keyboardShouldPersistTaps</span>=<span class="str">"handled"</span><span class="tg">&gt;</span>
+
+        <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.titulo}</span><span class="tg">&gt;</span>Entrar<span class="tg">&lt;/Text&gt;</span>
+        <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.subtitulo}</span><span class="tg">&gt;</span>Acesse sua conta<span class="tg">&lt;/Text&gt;</span>
+
+        <span class="tg">&lt;TextInput</span>
+          <span class="at">style</span>=<span class="str">{styles.input}</span>
+          <span class="at">placeholder</span>=<span class="str">"E-mail"</span>
+          <span class="at">placeholderTextColor</span>=<span class="str">"#90a4ae"</span>
+          <span class="at">autoCapitalize</span>=<span class="str">"none"</span>         <span class="cm">// não capitaliza a primeira letra</span>
+          <span class="at">keyboardType</span>=<span class="str">"email-address"</span>   <span class="cm">// teclado com @</span>
+          <span class="at">autoCorrect</span>=<span class="str">{false}</span>
+          <span class="at">value</span>=<span class="str">{email}</span>
+          <span class="at">onChangeText</span>=<span class="str">{setEmail}</span>
+        <span class="tg">/&gt;</span>
+
+        <span class="tg">&lt;TextInput</span>
+          <span class="at">style</span>=<span class="str">{styles.input}</span>
+          <span class="at">placeholder</span>=<span class="str">"Senha"</span>
+          <span class="at">placeholderTextColor</span>=<span class="str">"#90a4ae"</span>
+          <span class="at">secureTextEntry</span>               <span class="cm">// oculta os caracteres digitados</span>
+          <span class="at">value</span>=<span class="str">{senha}</span>
+          <span class="at">onChangeText</span>=<span class="str">{setSenha}</span>
+        <span class="tg">/&gt;</span>
+
+        <span class="tg">&lt;TouchableOpacity</span>
+          <span class="at">style</span>=<span class="str">{[styles.botao, carregando && styles.botaoDesabilitado]}</span>
+          <span class="at">onPress</span>=<span class="str">{fazerLogin}</span>
+          <span class="at">disabled</span>=<span class="str">{carregando}</span>
+          <span class="at">activeOpacity</span>=<span class="str">{0.8}</span>
+        <span class="tg">&gt;</span>
+          {carregando
+            ? <span class="tg">&lt;ActivityIndicator</span> <span class="at">color</span>=<span class="str">"#fff"</span> <span class="tg">/&gt;</span>
+            : <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.botaoTexto}</span><span class="tg">&gt;</span>Entrar<span class="tg">&lt;/Text&gt;</span>}
+        <span class="tg">&lt;/TouchableOpacity&gt;</span>
+
+        <span class="tg">&lt;TouchableOpacity</span>
+          <span class="at">onPress</span>=<span class="str">{() => navigation.navigate('Cadastro')}</span>
+          <span class="at">style</span>=<span class="str">{styles.linkCadastro}</span>
+        <span class="tg">&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.linkTexto}</span><span class="tg">&gt;</span>Não tem conta? <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.linkBold}</span><span class="tg">&gt;</span>Cadastre-se<span class="tg">&lt;/Text&gt;&lt;/Text&gt;</span>
+        <span class="tg">&lt;/TouchableOpacity&gt;</span>
+
+      <span class="tg">&lt;/ScrollView&gt;</span>
+    <span class="tg">&lt;/KeyboardAvoidingView&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:         { flexGrow: <span class="nm">1</span>, justifyContent: <span class="str">'center'</span>,
+                       padding: <span class="nm">28</span>, backgroundColor: <span class="str">'#f0f7ff'</span> },
+  titulo:            { fontSize: <span class="nm">30</span>, fontWeight: <span class="str">'800'</span>,
+                       color: <span class="str">'#0c2d54'</span>, marginBottom: <span class="nm">6</span> },
+  subtitulo:         { fontSize: <span class="nm">15</span>, color: <span class="str">'#607d8b'</span>, marginBottom: <span class="nm">28</span> },
+  input:             { backgroundColor: <span class="str">'#fff'</span>, borderWidth: <span class="nm">1.5</span>,
+                       borderColor: <span class="str">'#bbdefb'</span>, borderRadius: <span class="nm">10</span>,
+                       padding: <span class="nm">14</span>, marginBottom: <span class="nm">14</span>,
+                       fontSize: <span class="nm">15</span>, color: <span class="str">'#0a1929'</span> },
+  botao:             { backgroundColor: <span class="str">'#1565c0'</span>, padding: <span class="nm">16</span>,
+                       borderRadius: <span class="nm">10</span>, alignItems: <span class="str">'center'</span>,
+                       marginTop: <span class="nm">6</span> },
+  botaoDesabilitado: { backgroundColor: <span class="str">'#90caf9'</span> },
+  botaoTexto:        { color: <span class="str">'#fff'</span>, fontSize: <span class="nm">16</span>, fontWeight: <span class="str">'700'</span> },
+  linkCadastro:      { marginTop: <span class="nm">20</span>, alignItems: <span class="str">'center'</span> },
+  linkTexto:         { fontSize: <span class="nm">14</span>, color: <span class="str">'#607d8b'</span> },
+  linkBold:          { color: <span class="str">'#1565c0'</span>, fontWeight: <span class="str">'700'</span> },
+});</pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 10 ══════════════════════════════════ -->
+  <section id="s10">
+    <div class="section-title">
+      <div class="section-num">10</div>
+      <h2>CadastroScreen — Tela de Cadastro</h2>
+    </div>
+
+    <p>A tela de cadastro captura e-mail, senha e confirmação de senha. Valida os dados localmente antes de enviar e, em caso de sucesso, faz login automático via <code>handleCadastro</code>.</p>
+
+    <div class="arquivo-label">src/screens/CadastroScreen.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React, { useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> {
+  View, Text, TextInput, TouchableOpacity,
+  StyleSheet, Alert, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView,
+} <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { useAuth } <span class="kw">from</span> <span class="str">'../context/AuthContext'</span>;
+
+<span class="kw">export default function</span> <span class="fn">CadastroScreen</span>({ navigation }) {
+  <span class="kw">const</span> [email,       setEmail]       = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [senha,       setSenha]       = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [confirma,    setConfirma]    = <span class="fn">useState</span>(<span class="str">''</span>);
+  <span class="kw">const</span> [carregando,  setCarregando]  = <span class="fn">useState</span>(<span class="kw">false</span>);
+  <span class="kw">const</span> { handleCadastro } = <span class="fn">useAuth</span>();
+
+  <span class="kw">async function</span> <span class="fn">fazerCadastro</span>() {
+    <span class="cm">// Validações locais antes de chamar a API</span>
+    <span class="kw">if</span> (!email.<span class="fn">trim</span>() || !senha || !confirma) {
+      Alert.<span class="fn">alert</span>(<span class="str">'Atenção'</span>, <span class="str">'Preencha todos os campos.'</span>); <span class="kw">return</span>;
+    }
+    <span class="kw">if</span> (!email.<span class="fn">includes</span>(<span class="str">'@'</span>)) {
+      Alert.<span class="fn">alert</span>(<span class="str">'Atenção'</span>, <span class="str">'Informe um e-mail válido.'</span>); <span class="kw">return</span>;
+    }
+    <span class="kw">if</span> (senha.length < <span class="nm">6</span>) {
+      Alert.<span class="fn">alert</span>(<span class="str">'Atenção'</span>, <span class="str">'A senha deve ter pelo menos 6 caracteres.'</span>); <span class="kw">return</span>;
+    }
+    <span class="kw">if</span> (senha !== confirma) {
+      Alert.<span class="fn">alert</span>(<span class="str">'Atenção'</span>, <span class="str">'As senhas não coincidem.'</span>); <span class="kw">return</span>;
+    }
+
+    <span class="fn">setCarregando</span>(<span class="kw">true</span>);
+    <span class="kw">try</span> {
+      <span class="kw">await</span> <span class="fn">handleCadastro</span>(email.<span class="fn">trim</span>(), senha);
+      <span class="cm">// Login automático após cadastro — navegação via AuthContext</span>
+
+    } <span class="kw">catch</span> (error) {
+      <span class="kw">const</span> msg =
+        error?.response?.data?.erro ||
+        <span class="str">'Não foi possível criar a conta. Tente novamente.'</span>;
+      Alert.<span class="fn">alert</span>(<span class="str">'Erro no cadastro'</span>, msg);
+    } <span class="kw">finally</span> {
+      <span class="fn">setCarregando</span>(<span class="kw">false</span>);
+    }
+  }
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;KeyboardAvoidingView</span>
+      <span class="at">style</span>=<span class="str">{{ flex: 1 }}</span>
+      <span class="at">behavior</span>=<span class="str">{Platform.OS === 'ios' ? 'padding' : 'height'}</span>
+    <span class="tg">&gt;</span>
+      <span class="tg">&lt;ScrollView</span> <span class="at">contentContainerStyle</span>=<span class="str">{styles.container}</span>
+                  <span class="at">keyboardShouldPersistTaps</span>=<span class="str">"handled"</span><span class="tg">&gt;</span>
+
+        <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.titulo}</span><span class="tg">&gt;</span>Criar conta<span class="tg">&lt;/Text&gt;</span>
+        <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.subtitulo}</span><span class="tg">&gt;</span>É rápido e fácil<span class="tg">&lt;/Text&gt;</span>
+
+        <span class="tg">&lt;TextInput</span> <span class="at">style</span>=<span class="str">{styles.input}</span> <span class="at">placeholder</span>=<span class="str">"E-mail"</span>
+          <span class="at">placeholderTextColor</span>=<span class="str">"#90a4ae"</span> <span class="at">autoCapitalize</span>=<span class="str">"none"</span>
+          <span class="at">keyboardType</span>=<span class="str">"email-address"</span> <span class="at">autoCorrect</span>=<span class="str">{false}</span>
+          <span class="at">value</span>=<span class="str">{email}</span> <span class="at">onChangeText</span>=<span class="str">{setEmail}</span> <span class="tg">/&gt;</span>
+
+        <span class="tg">&lt;TextInput</span> <span class="at">style</span>=<span class="str">{styles.input}</span> <span class="at">placeholder</span>=<span class="str">"Senha (mín. 6 caracteres)"</span>
+          <span class="at">placeholderTextColor</span>=<span class="str">"#90a4ae"</span> <span class="at">secureTextEntry</span>
+          <span class="at">value</span>=<span class="str">{senha}</span> <span class="at">onChangeText</span>=<span class="str">{setSenha}</span> <span class="tg">/&gt;</span>
+
+        <span class="tg">&lt;TextInput</span> <span class="at">style</span>=<span class="str">{styles.input}</span> <span class="at">placeholder</span>=<span class="str">"Confirmar senha"</span>
+          <span class="at">placeholderTextColor</span>=<span class="str">"#90a4ae"</span> <span class="at">secureTextEntry</span>
+          <span class="at">value</span>=<span class="str">{confirma}</span> <span class="at">onChangeText</span>=<span class="str">{setConfirma}</span> <span class="tg">/&gt;</span>
+
+        <span class="tg">&lt;TouchableOpacity</span>
+          <span class="at">style</span>=<span class="str">{[styles.botao, carregando && styles.botaoDesabilitado]}</span>
+          <span class="at">onPress</span>=<span class="str">{fazerCadastro}</span> <span class="at">disabled</span>=<span class="str">{carregando}</span> <span class="at">activeOpacity</span>=<span class="str">{0.8}</span>
+        <span class="tg">&gt;</span>
+          {carregando
+            ? <span class="tg">&lt;ActivityIndicator</span> <span class="at">color</span>=<span class="str">"#fff"</span> <span class="tg">/&gt;</span>
+            : <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.botaoTexto}</span><span class="tg">&gt;</span>Criar conta<span class="tg">&lt;/Text&gt;</span>}
+        <span class="tg">&lt;/TouchableOpacity&gt;</span>
+
+        <span class="tg">&lt;TouchableOpacity</span> <span class="at">onPress</span>=<span class="str">{() => navigation.goBack()}</span>
+                          <span class="at">style</span>=<span class="str">{styles.linkVoltar}</span><span class="tg">&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.linkTexto}</span><span class="tg">&gt;</span>Já tenho conta. <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.linkBold}</span><span class="tg">&gt;</span>Entrar<span class="tg">&lt;/Text&gt;&lt;/Text&gt;</span>
+        <span class="tg">&lt;/TouchableOpacity&gt;</span>
+
+      <span class="tg">&lt;/ScrollView&gt;</span>
+    <span class="tg">&lt;/KeyboardAvoidingView&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:         { flexGrow: <span class="nm">1</span>, justifyContent: <span class="str">'center'</span>,
+                       padding: <span class="nm">28</span>, backgroundColor: <span class="str">'#f0f7ff'</span> },
+  titulo:            { fontSize: <span class="nm">30</span>, fontWeight: <span class="str">'800'</span>,
+                       color: <span class="str">'#0c2d54'</span>, marginBottom: <span class="nm">6</span> },
+  subtitulo:         { fontSize: <span class="nm">15</span>, color: <span class="str">'#607d8b'</span>, marginBottom: <span class="nm">28</span> },
+  input:             { backgroundColor: <span class="str">'#fff'</span>, borderWidth: <span class="nm">1.5</span>,
+                       borderColor: <span class="str">'#bbdefb'</span>, borderRadius: <span class="nm">10</span>,
+                       padding: <span class="nm">14</span>, marginBottom: <span class="nm">14</span>,
+                       fontSize: <span class="nm">15</span>, color: <span class="str">'#0a1929'</span> },
+  botao:             { backgroundColor: <span class="str">'#1565c0'</span>, padding: <span class="nm">16</span>,
+                       borderRadius: <span class="nm">10</span>, alignItems: <span class="str">'center'</span>, marginTop: <span class="nm">6</span> },
+  botaoDesabilitado: { backgroundColor: <span class="str">'#90caf9'</span> },
+  botaoTexto:        { color: <span class="str">'#fff'</span>, fontSize: <span class="nm">16</span>, fontWeight: <span class="str">'700'</span> },
+  linkVoltar:        { marginTop: <span class="nm">20</span>, alignItems: <span class="str">'center'</span> },
+  linkTexto:         { fontSize: <span class="nm">14</span>, color: <span class="str">'#607d8b'</span> },
+  linkBold:          { color: <span class="str">'#1565c0'</span>, fontWeight: <span class="str">'700'</span> },
+});</pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 11 ══════════════════════════════════ -->
+  <section id="s11">
+    <div class="section-title">
+      <div class="section-num">11</div>
+      <h2>HomeScreen — Tela Principal Protegida</h2>
+    </div>
+
+    <p>A HomeScreen é exibida apenas para usuários logados. Ao carregar, ela busca dados protegidos da API usando o token JWT. Se o token estiver expirado, o erro 401 aciona o logout automático.</p>
+
+    <div class="arquivo-label">src/screens/HomeScreen.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React, { useEffect, useState } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> {
+  View, Text, TouchableOpacity, StyleSheet,
+  Alert, ActivityIndicator, ScrollView,
+} <span class="kw">from</span> <span class="str">'react-native'</span>;
+<span class="kw">import</span> { useAuth } <span class="kw">from</span> <span class="str">'../context/AuthContext'</span>;
+<span class="kw">import</span> { apiAutenticada } <span class="kw">from</span> <span class="str">'../services/authService'</span>;
+
+<span class="kw">export default function</span> <span class="fn">HomeScreen</span>() {
+  <span class="kw">const</span> { email, handleLogout } = <span class="fn">useAuth</span>();
+  <span class="kw">const</span> [dados,      setDados]      = <span class="fn">useState</span>(<span class="kw">null</span>);
+  <span class="kw">const</span> [carregando, setCarregando] = <span class="fn">useState</span>(<span class="kw">true</span>);
+
+  <span class="cm">// Busca dados protegidos assim que a tela é montada</span>
+  <span class="fn">useEffect</span>(() => {
+    <span class="fn">buscarDados</span>();
+  }, []);
+
+  <span class="kw">async function</span> <span class="fn">buscarDados</span>() {
+    <span class="fn">setCarregando</span>(<span class="kw">true</span>);
+    <span class="kw">try</span> {
+      <span class="kw">const</span> api = <span class="kw">await</span> <span class="fn">apiAutenticada</span>();
+      <span class="kw">const</span> res = <span class="kw">await</span> api.<span class="fn">get</span>(<span class="str">'/home'</span>);
+      <span class="fn">setDados</span>(res.data);
+    } <span class="kw">catch</span> (error) {
+      <span class="cm">// 401 = token expirado → faz logout e volta ao Login automaticamente</span>
+      <span class="kw">if</span> (error?.response?.status === <span class="nm">401</span>) {
+        Alert.<span class="fn">alert</span>(<span class="str">'Sessão expirada'</span>, <span class="str">'Faça login novamente.'</span>);
+        <span class="fn">handleLogout</span>();
+      } <span class="kw">else</span> {
+        Alert.<span class="fn">alert</span>(<span class="str">'Erro'</span>, <span class="str">'Não foi possível carregar os dados.'</span>);
+      }
+    } <span class="kw">finally</span> {
+      <span class="fn">setCarregando</span>(<span class="kw">false</span>);
+    }
+  }
+
+  <span class="kw">if</span> (carregando) {
+    <span class="kw">return</span> (
+      <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{styles.centralizador}</span><span class="tg">&gt;</span>
+        <span class="tg">&lt;ActivityIndicator</span> <span class="at">size</span>=<span class="str">"large"</span> <span class="at">color</span>=<span class="str">"#1565c0"</span> <span class="tg">/&gt;</span>
+      <span class="tg">&lt;/View&gt;</span>
+    );
+  }
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;ScrollView</span> <span class="at">style</span>=<span class="str">{styles.scroll}</span>
+                <span class="at">contentContainerStyle</span>=<span class="str">{styles.container}</span><span class="tg">&gt;</span>
+
+      <span class="cm">{/* Cabeçalho */}</span>
+      <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{styles.header}</span><span class="tg">&gt;</span>
+        <span class="tg">&lt;View&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.boasVindas}</span><span class="tg">&gt;</span>Bem-vindo!<span class="tg">&lt;/Text&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.emailTexto}</span><span class="tg">&gt;</span>{email}<span class="tg">&lt;/Text&gt;</span>
+        <span class="tg">&lt;/View&gt;</span>
+        <span class="tg">&lt;TouchableOpacity</span> <span class="at">style</span>=<span class="str">{styles.botaoSair}</span> <span class="at">onPress</span>=<span class="str">{handleLogout}</span><span class="tg">&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.botaoSairTexto}</span><span class="tg">&gt;</span>Sair<span class="tg">&lt;/Text&gt;</span>
+        <span class="tg">&lt;/TouchableOpacity&gt;</span>
+      <span class="tg">&lt;/View&gt;</span>
+
+      <span class="cm">{/* Card com dados vindos da API */}</span>
+      {dados && (
+        <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{styles.card}</span><span class="tg">&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.cardTitulo}</span><span class="tg">&gt;</span>Resposta da API<span class="tg">&lt;/Text&gt;</span>
+          <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.cardTexto}</span><span class="tg">&gt;</span>{dados.mensagem}<span class="tg">&lt;/Text&gt;</span>
+        <span class="tg">&lt;/View&gt;</span>
+      )}
+
+      <span class="cm">{/* Botão para recarregar os dados */}</span>
+      <span class="tg">&lt;TouchableOpacity</span> <span class="at">style</span>=<span class="str">{styles.botaoRecarregar}</span>
+                        <span class="at">onPress</span>=<span class="str">{buscarDados}</span> <span class="at">activeOpacity</span>=<span class="str">{0.8}</span><span class="tg">&gt;</span>
+        <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.botaoRecarregarTexto}</span><span class="tg">&gt;</span>Recarregar<span class="tg">&lt;/Text&gt;</span>
+      <span class="tg">&lt;/TouchableOpacity&gt;</span>
+
+    <span class="tg">&lt;/ScrollView&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  scroll:                { backgroundColor: <span class="str">'#f0f7ff'</span> },
+  container:             { padding: <span class="nm">24</span>, paddingTop: <span class="nm">56</span> },
+  centralizador:         { flex: <span class="nm">1</span>, justifyContent: <span class="str">'center'</span>,
+                           alignItems: <span class="str">'center'</span>, backgroundColor: <span class="str">'#f0f7ff'</span> },
+  header:                { flexDirection: <span class="str">'row'</span>, justifyContent: <span class="str">'space-between'</span>,
+                           alignItems: <span class="str">'center'</span>, marginBottom: <span class="nm">28</span> },
+  boasVindas:            { fontSize: <span class="nm">24</span>, fontWeight: <span class="str">'800'</span>, color: <span class="str">'#0c2d54'</span> },
+  emailTexto:            { fontSize: <span class="nm">13</span>, color: <span class="str">'#607d8b'</span>, marginTop: <span class="nm">2</span> },
+  botaoSair:             { backgroundColor: <span class="str">'#e53935'</span>, paddingVertical: <span class="nm">8</span>,
+                           paddingHorizontal: <span class="nm">16</span>, borderRadius: <span class="nm">8</span> },
+  botaoSairTexto:        { color: <span class="str">'#fff'</span>, fontWeight: <span class="str">'700'</span>, fontSize: <span class="nm">14</span> },
+  card:                  { backgroundColor: <span class="str">'#fff'</span>, borderRadius: <span class="nm">12</span>,
+                           padding: <span class="nm">20</span>, borderWidth: <span class="nm">1.5</span>,
+                           borderColor: <span class="str">'#bbdefb'</span>, marginBottom: <span class="nm">16</span> },
+  cardTitulo:            { fontSize: <span class="nm">13</span>, fontWeight: <span class="str">'700'</span>, color: <span class="str">'#1565c0'</span>,
+                           textTransform: <span class="str">'uppercase'</span>, letterSpacing: <span class="nm">0.8</span>,
+                           marginBottom: <span class="nm">8</span> },
+  cardTexto:             { fontSize: <span class="nm">15</span>, color: <span class="str">'#37474f'</span> },
+  botaoRecarregar:       { backgroundColor: <span class="str">'#1565c0'</span>, padding: <span class="nm">14</span>,
+                           borderRadius: <span class="nm">10</span>, alignItems: <span class="str">'center'</span> },
+  botaoRecarregarTexto:  { color: <span class="str">'#fff'</span>, fontWeight: <span class="str">'700'</span>, fontSize: <span class="nm">15</span> },
+});</pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 12 ══════════════════════════════════ -->
+  <section id="s12">
+    <div class="section-title">
+      <div class="section-num">12</div>
+      <h2>Componentes Reutilizáveis</h2>
+    </div>
+
+    <p>Evite repetir o mesmo estilo de botão e input em cada tela. Componentes reutilizáveis centralizam o visual e facilitam mudanças globais.</p>
+
+    <h3>Botao.js — Botão genérico</h3>
+
+    <div class="arquivo-label">src/components/Botao.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { TouchableOpacity, Text, ActivityIndicator, StyleSheet } <span class="kw">from</span> <span class="str">'react-native'</span>;
+
+<span class="cm">// Props:
+//   titulo      → texto do botão
+//   onPress     → função chamada ao clicar
+//   carregando  → boolean para exibir spinner
+//   variante    → 'primario' (azul) | 'perigo' (vermelho) | 'outline'</span>
+<span class="kw">export default function</span> <span class="fn">Botao</span>({
+  titulo,
+  onPress,
+  carregando = <span class="kw">false</span>,
+  variante   = <span class="str">'primario'</span>,
+  style,
+}) {
+  <span class="kw">const</span> estiloVariante = {
+    primario: styles.primario,
+    perigo:   styles.perigo,
+    outline:  styles.outline,
+  }[variante];
+
+  <span class="kw">const</span> estiloTexto = variante === <span class="str">'outline'</span>
+    ? styles.textoOutline
+    : styles.texto;
+
+  <span class="kw">return</span> (
+    <span class="tg">&lt;TouchableOpacity</span>
+      <span class="at">style</span>=<span class="str">{[styles.base, estiloVariante, carregando && styles.desabilitado, style]}</span>
+      <span class="at">onPress</span>=<span class="str">{onPress}</span>
+      <span class="at">disabled</span>=<span class="str">{carregando}</span>
+      <span class="at">activeOpacity</span>=<span class="str">{0.8}</span>
+    <span class="tg">&gt;</span>
+      {carregando
+        ? <span class="tg">&lt;ActivityIndicator</span> <span class="at">color</span>=<span class="str">{variante === 'outline' ? '#1565c0' : '#fff'}</span> <span class="tg">/&gt;</span>
+        : <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{estiloTexto}</span><span class="tg">&gt;</span>{titulo}<span class="tg">&lt;/Text&gt;</span>}
+    <span class="tg">&lt;/TouchableOpacity&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  base:         { padding: <span class="nm">15</span>, borderRadius: <span class="nm">10</span>, alignItems: <span class="str">'center'</span>, marginVertical: <span class="nm">6</span> },
+  primario:     { backgroundColor: <span class="str">'#1565c0'</span> },
+  perigo:       { backgroundColor: <span class="str">'#e53935'</span> },
+  outline:      { backgroundColor: <span class="str">'transparent'</span>, borderWidth: <span class="nm">2</span>, borderColor: <span class="str">'#1565c0'</span> },
+  desabilitado: { opacity: <span class="nm">0.5</span> },
+  texto:        { color: <span class="str">'#fff'</span>,     fontSize: <span class="nm">15</span>, fontWeight: <span class="str">'700'</span> },
+  textoOutline: { color: <span class="str">'#1565c0'</span>, fontSize: <span class="nm">15</span>, fontWeight: <span class="str">'700'</span> },
+});</pre></div>
+
+    <h3>CampoTexto.js — Input genérico</h3>
+
+    <div class="arquivo-label">src/components/CampoTexto.js</div>
+    <div class="diagrama"><pre><span class="kw">import</span> React <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { View, Text, TextInput, StyleSheet } <span class="kw">from</span> <span class="str">'react-native'</span>;
+
+<span class="cm">// Props:
+//   label          → rótulo acima do campo
+//   erro           → mensagem de erro (ou null)
+//   ...restantes   → repassados ao TextInput (placeholder, value, etc.)</span>
+<span class="kw">export default function</span> <span class="fn">CampoTexto</span>({ label, erro, style, ...props }) {
+  <span class="kw">return</span> (
+    <span class="tg">&lt;View</span> <span class="at">style</span>=<span class="str">{[styles.grupo, style]}</span><span class="tg">&gt;</span>
+      {label && <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.label}</span><span class="tg">&gt;</span>{label}<span class="tg">&lt;/Text&gt;</span>}
+      <span class="tg">&lt;TextInput</span>
+        <span class="at">style</span>=<span class="str">{[styles.input, erro && styles.inputErro]}</span>
+        <span class="at">placeholderTextColor</span>=<span class="str">"#90a4ae"</span>
+        <span class="at">autoCorrect</span>=<span class="str">{false}</span>
+        {...props}
+      <span class="tg">/&gt;</span>
+      {erro && <span class="tg">&lt;Text</span> <span class="at">style</span>=<span class="str">{styles.erro}</span><span class="tg">&gt;</span>{erro}<span class="tg">&lt;/Text&gt;</span>}
+    <span class="tg">&lt;/View&gt;</span>
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  grupo:      { marginBottom: <span class="nm">14</span> },
+  label:      { fontSize: <span class="nm">13</span>, fontWeight: <span class="str">'600'</span>, color: <span class="str">'#37474f'</span>, marginBottom: <span class="nm">6</span> },
+  input:      { backgroundColor: <span class="str">'#fff'</span>, borderWidth: <span class="nm">1.5</span>, borderColor: <span class="str">'#bbdefb'</span>,
+                borderRadius: <span class="nm">10</span>, padding: <span class="nm">13</span>, fontSize: <span class="nm">15</span>, color: <span class="str">'#0a1929'</span> },
+  inputErro:  { borderColor: <span class="str">'#e53935'</span> },
+  erro:       { fontSize: <span class="nm">12</span>, color: <span class="str">'#e53935'</span>, marginTop: <span class="nm">4</span> },
+});</pre></div>
+
+    <div class="box box-info">
+      <strong>✅ Como usar os componentes reutilizáveis nas telas</strong>
+      Substitua os <code>TextInput</code> e <code>TouchableOpacity</code> das telas pelos componentes:
+      <ul>
+        <li><code>&lt;CampoTexto label="E-mail" placeholder="..." value={email} onChangeText={setEmail} /&gt;</code></li>
+        <li><code>&lt;Botao titulo="Entrar" onPress={fazerLogin} carregando={carregando} /&gt;</code></li>
+        <li><code>&lt;Botao titulo="Sair" onPress={handleLogout} variante="perigo" /&gt;</code></li>
+      </ul>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 13 ══════════════════════════════════ -->
+  <section id="s13">
+    <div class="section-title">
+      <div class="section-num">13</div>
+      <h2>Conceitos React Native — Referência Rápida</h2>
+    </div>
+
+    <h3>Hooks mais usados no projeto</h3>
+    <table>
+      <tr><th>Hook</th><th>Para que serve</th><th>Exemplo no projeto</th></tr>
+      <tr><td><code>useState</code></td><td>Cria variável reativa — quando muda, re-renderiza o componente</td><td><code>const [email, setEmail] = useState('')</code></td></tr>
+      <tr><td><code>useEffect</code></td><td>Executa código após renderizar (ação colateral, chamadas API)</td><td>Buscar dados ao abrir a HomeScreen</td></tr>
+      <tr><td><code>useContext</code></td><td>Lê um contexto React de qualquer componente filho</td><td><code>const ctx = useContext(AuthContext)</code></td></tr>
+    </table>
+
+    <h3>StyleSheet — diferenças do CSS</h3>
+    <table>
+      <tr><th>CSS Web</th><th>React Native StyleSheet</th></tr>
+      <tr><td><code>background-color: red</code></td><td><code>backgroundColor: 'red'</code></td></tr>
+      <tr><td><code>font-size: 16px</code></td><td><code>fontSize: 16</code> (sem px)</td></tr>
+      <tr><td><code>border-radius: 8px</code></td><td><code>borderRadius: 8</code></td></tr>
+      <tr><td><code>display: flex</code></td><td>Flex é o padrão — não precisa declarar</td></tr>
+      <tr><td><code>flex-direction: row</code></td><td><code>flexDirection: 'row'</code></td></tr>
+      <tr><td><code>margin-bottom: 12px</code></td><td><code>marginBottom: 12</code></td></tr>
+      <tr><td><code>text-align: center</code></td><td><code>textAlign: 'center'</code></td></tr>
+      <tr><td><code>font-weight: bold</code></td><td><code>fontWeight: 'bold'</code> ou <code>'700'</code></td></tr>
+    </table>
+
+    <h3>Async/Await com tratamento de erro</h3>
+    <div class="diagrama"><pre><span class="cm">// Padrão usado em TODAS as funções que chamam a API</span>
+<span class="kw">async function</span> <span class="fn">minhaFuncao</span>() {
+  <span class="fn">setCarregando</span>(<span class="kw">true</span>);   <span class="cm">// 1. Mostra spinner</span>
+  <span class="kw">try</span> {
+    <span class="kw">const</span> resultado = <span class="kw">await</span> <span class="fn">chamarAPI</span>();  <span class="cm">// 2. Aguarda a API</span>
+    <span class="fn">setDados</span>(resultado);                  <span class="cm">// 3. Atualiza o estado</span>
+  } <span class="kw">catch</span> (error) {
+    <span class="cm">// 4. Trata o erro — erro da API ou de rede</span>
+    <span class="kw">const</span> msg = error?.response?.data?.erro || <span class="str">'Erro inesperado'</span>;
+    Alert.<span class="fn">alert</span>(<span class="str">'Erro'</span>, msg);
+  } <span class="kw">finally</span> {
+    <span class="fn">setCarregando</span>(<span class="kw">false</span>);  <span class="cm">// 5. Esconde spinner SEMPRE</span>
+  }
+}</pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 <code>error?.response?.data?.erro</code> — o que é isso?</strong>
+      É o <strong>optional chaining</strong> (<code>?.</code>) do JavaScript. Se qualquer parte da cadeia for <code>null</code> ou <code>undefined</code> (ex: erro de rede sem <code>response</code>), a expressão retorna <code>undefined</code> em vez de lançar outra exceção. É a forma segura de acessar dados do erro da API.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 14 ══════════════════════════════════ -->
+  <section id="s14">
+    <div class="section-title">
+      <div class="section-num">14</div>
+      <h2>Erros Comuns e Como Resolver</h2>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 1</div>
+      <h4>Network Error — ECONNREFUSED ou Request failed</h4>
+      <p><strong>Causa:</strong> URL errada — geralmente <code>localhost</code> no emulador Android, que não funciona.</p>
+      <p><strong>Solução:</strong> Use <code>10.0.2.2</code> para emulador Android. Para dispositivo físico, use o IP da máquina (ex: <code>192.168.1.x</code>). Confirme que o Spring Boot está rodando e que não há firewall bloqueando a porta 8080.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 2</div>
+      <h4>useAuth deve ser usado dentro de AuthProvider</h4>
+      <p><strong>Causa:</strong> O componente que chama <code>useAuth()</code> está fora do <code>&lt;AuthProvider&gt;</code> no <code>App.js</code>.</p>
+      <p><strong>Solução:</strong> Verifique a hierarquia no <code>App.js</code>. O <code>AuthProvider</code> deve envolver o <code>NavigationContainer</code>, que envolve o <code>AppNavigator</code>, que contém as telas.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 3</div>
+      <h4>Tela de Login pisca mesmo com usuário logado ao reabrir o app</h4>
+      <p><strong>Causa:</strong> O estado <code>loading</code> não está sendo usado — a navegação renderiza antes do AsyncStorage ser lido.</p>
+      <p><strong>Solução:</strong> No <code>AppNavigator</code>, retorne um <code>&lt;ActivityIndicator&gt;</code> enquanto <code>loading === true</code> (como mostrado na Seção 7).</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 4</div>
+      <h4>Teclado cobre os campos de input</h4>
+      <p><strong>Causa:</strong> O conteúdo da tela não reage à abertura do teclado virtual.</p>
+      <p><strong>Solução:</strong> Envolva a tela com <code>&lt;KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}&gt;</code> e coloque o conteúdo dentro de um <code>&lt;ScrollView keyboardShouldPersistTaps="handled"&gt;</code> (como nas telas desta apostila).</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 5</div>
+      <h4>401 Unauthorized após fazer login</h4>
+      <p><strong>Causa:</strong> O token não está sendo enviado no header <code>Authorization</code>, ou está sendo enviado sem o prefixo <code>Bearer </code>.</p>
+      <p><strong>Solução:</strong> Na <code>apiAutenticada()</code>, confirme que o header está montado como: <code>'Authorization': `Bearer ${token}`</code> (note o espaço entre Bearer e o token). Use o Axios Interceptor ou adicione um <code>console.log(token)</code> para confirmar que o token não é null.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 6</div>
+      <h4>Invariant failed: You should not use Navigate outside a Navigator</h4>
+      <p><strong>Causa:</strong> Você tentou usar <code>navigation.navigate()</code> ou o hook <code>useNavigation()</code> em um componente que não está dentro do <code>&lt;NavigationContainer&gt;</code>.</p>
+      <p><strong>Solução:</strong> Prefira a navegação condicional via AuthContext (como ensinado nesta apostila) — sem <code>navigate()</code> manual para o fluxo de login/logout. Para navegações internas (Login → Cadastro), use o <code>navigation</code> prop recebido como parâmetro da tela.</p>
+    </div>
+
+    <hr class="divisor"/>
+
+    <div class="box box-info">
+      <strong>✅ Checklist final — projeto pronto para funcionar</strong>
+      <ul>
+        <li>URL da API correta para o ambiente (emulador / dispositivo físico)</li>
+        <li><code>AuthProvider</code> envolve o <code>NavigationContainer</code> no <code>App.js</code></li>
+        <li><code>loading</code> tratado no <code>AppNavigator</code> (spinner enquanto lê AsyncStorage)</li>
+        <li>Login navega para Home automaticamente via Context (sem <code>navigate()</code>)</li>
+        <li>Logout limpa AsyncStorage e retorna para Login automaticamente</li>
+        <li>Todas as chamadas a rotas protegidas usam <code>await apiAutenticada()</code></li>
+        <li>Erros da API tratados com <code>error?.response?.data?.erro</code></li>
+        <li>Erro 401 aciona logout automático na HomeScreen</li>
+      </ul>
+    </div>
+
+    <div class="box box-dica">
+      <strong>📁 Resumo de todos os arquivos criados</strong>
+      <ul>
+        <li><code>App.js</code> — AuthProvider + NavigationContainer + AppNavigator</li>
+        <li><code>src/services/authService.js</code> — login, logout, getToken, apiAutenticada</li>
+        <li><code>src/context/AuthContext.js</code> — AuthProvider, useAuth hook</li>
+        <li><code>src/navigation/AppNavigator.js</code> — navegação condicional</li>
+        <li><code>src/screens/LoginScreen.js</code> — formulário de login</li>
+        <li><code>src/screens/CadastroScreen.js</code> — formulário de cadastro</li>
+        <li><code>src/screens/HomeScreen.js</code> — tela protegida com dados da API</li>
+        <li><code>src/components/Botao.js</code> — botão reutilizável com variantes</li>
+        <li><code>src/components/CampoTexto.js</code> — input com label e erro</li>
+      </ul>
+    </div>
+
+    <div class="rodape">
+      <p>Apostila — React Native Frontend com Autenticação JWT &nbsp;|&nbsp; Expo · ADS</p>
+      <p>Material didático para fins acadêmicos — Programação Web 1</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const sections = document.querySelectorAll('section[id]');
+  const links    = document.querySelectorAll('.sidebar nav a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('ativo'));
+        const ativo = document.querySelector(`.sidebar nav a[href="#${entry.target.id}"]`);
+        if (ativo) ativo.classList.add('ativo');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+<script>
+  const themeToggle = document.getElementById('themeToggle');
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeToggle.textContent = dark ? '☀️' : '🌙';
+    themeToggle.title = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+    document.documentElement.style.background = '';
+  }
+  applyTheme(localStorage.getItem('theme') === 'dark');
+  themeToggle.addEventListener('click', () => {
+    const isDark = document.body.classList.contains('dark');
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    applyTheme(!isDark);
+  });
+</script>
+
+</body>
+</html>

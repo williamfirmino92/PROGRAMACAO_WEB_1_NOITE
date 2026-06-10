@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Apostila — Spring Boot Backend com Spring Security e JWT</title>
+<style>
+  :root {
+    --vm-escuro:   #7f1d1d;
+    --vm-medio:    #b91c1c;
+    --vm-claro:    #ef4444;
+    --vm-suave:    #fff1f1;
+    --verde:       #1e8449;
+    --amarelo:     #d4ac0d;
+    --azul:        #1d4ed8;
+    --roxo:        #6c3483;
+    --laranja:     #ca6f1e;
+    --cinza-bg:    #fdf7f7;
+    --cinza-borda: #f0d5d5;
+    --texto:       #2a0a0a;
+    --sidebar-w:   290px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: var(--texto); background: var(--cinza-bg); line-height: 1.7; }
+
+  .sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: linear-gradient(180deg, #1c0505 0%, #7f1d1d 50%, #b91c1c 100%); overflow-y: auto; z-index: 100; }
+  .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .sidebar-header h1 { color:#fff; font-size:15px; font-weight:700; line-height:1.4; }
+  .sidebar-header p  { color: #fca5a5; font-size:12px; margin-top:4px; }
+  .sidebar nav { padding: 12px 0 40px; }
+  .nav-group-title { color: rgba(255,255,255,.4); font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding: 16px 20px 4px; }
+  .sidebar nav a { display:block; color:rgba(255,255,255,.75); text-decoration:none; font-size:13px; padding: 7px 20px; border-left: 3px solid transparent; transition: all .2s; }
+  .sidebar nav a:hover, .sidebar nav a.ativo { color:#fff; background: rgba(239,68,68,.18); border-left-color: #fca5a5; }
+  .sidebar nav a .num { display:inline-block; background: rgba(239,68,68,.25); color:#fca5a5; font-size:10px; font-weight:700; width:20px; height:20px; line-height:20px; text-align:center; border-radius:4px; margin-right:8px; }
+  .sidebar::-webkit-scrollbar { width:4px; }
+  .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:2px; }
+
+  .content { margin-left: var(--sidebar-w); padding: 0 0 80px; }
+
+  .hero { background: linear-gradient(135deg, #1c0505 0%, #7f1d1d 30%, #dc2626 70%, #ef4444 100%); color:#fff; padding: 60px 60px 50px; }
+  .hero h1 { font-size:32px; font-weight:800; margin-bottom:10px; }
+  .hero p   { font-size:16px; opacity:.85; max-width:640px; }
+  .badges   { margin-top:20px; display:flex; gap:10px; flex-wrap:wrap; }
+  .badge { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); color:#fff; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; }
+
+  section { max-width:900px; margin:0 auto; padding:50px 60px 10px; }
+  section:first-of-type { padding-top:40px; }
+
+  .section-title { display:flex; align-items:center; gap:14px; margin-bottom:24px; padding-bottom:14px; border-bottom: 2px solid var(--cinza-borda); }
+  .section-num { background: linear-gradient(135deg, #7f1d1d, #dc2626, #f87171); color:#fff; font-size:13px; font-weight:800; min-width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:8px; }
+  .section-title h2 { font-size:22px; color: var(--vm-escuro); }
+
+  h3 { font-size:16px; color: var(--vm-medio); margin:28px 0 10px; padding-left:12px; border-left:3px solid #f87171; }
+  p { margin-bottom:14px; font-size:15px; }
+
+  .box { border-radius:8px; padding:16px 20px; margin:20px 0; font-size:14px; }
+  .box-dica  { background:#fff5f5; border-left:4px solid var(--vm-claro); }
+  .box-aviso { background:#fef9e7; border-left:4px solid var(--amarelo); }
+  .box-info  { background:#eafaf1; border-left:4px solid var(--verde); }
+  .box-erro  { background:#fff0f0; border-left:4px solid var(--vm-medio); }
+  .box-azul  { background:#eef2ff; border-left:4px solid var(--azul); }
+  .box-roxo  { background:#f3eafc; border-left:4px solid var(--roxo); }
+  .box strong { font-weight:700; display:block; margin-bottom:4px; }
+  .box ul, .box ol { padding-left:18px; margin-top:6px; line-height:2; }
+
+  .diagrama { background:#1e0a0a; color:#a9b7c6; font-family:'Courier New', monospace; font-size:13px; padding:24px; border-radius:8px; margin:20px 0; line-height:1.8; overflow-x:auto; }
+  .diagrama pre { white-space: pre; }
+  .diagrama .dest   { color:#fca5a5; font-weight:700; }
+  .diagrama .verde  { color:#6dbf67; }
+  .diagrama .amarelo{ color:#ffd700; }
+  .diagrama .roxo   { color:#c792ea; }
+  .diagrama .kw     { color:#c084fc; }
+  .diagrama .fn     { color:#60a5fa; }
+  .diagrama .str    { color:#86efac; }
+  .diagrama .cm     { color:#5a3a3a; font-style:italic; }
+  .diagrama .an     { color:#34d399; }
+  .diagrama .nm     { color:#fb923c; }
+  .diagrama .tg     { color:#f472b6; }
+  .diagrama .at     { color:#fbbf24; }
+  .diagrama .pp     { color:#94a3b8; }
+
+  table { width:100%; border-collapse:collapse; margin:20px 0; font-size:14px; }
+  th    { background: linear-gradient(90deg, #1c0505, #7f1d1d, #b91c1c); color:#fff; padding:10px 14px; text-align:left; font-weight:600; }
+  td    { padding:9px 14px; border-bottom:1px solid var(--cinza-borda); }
+  tr:nth-child(even) td { background: var(--vm-suave); }
+
+  code:not([class]) { background:#ffeaea; color:#7f1d1d; padding:2px 6px; border-radius:4px; font-size:13px; font-family:'Courier New', monospace; border: 1px solid #fecaca; }
+
+  hr.divisor { border:none; border-top:1px solid var(--cinza-borda); margin:40px 0; }
+
+  .cards-etapas { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:14px; margin:24px 0; }
+  .card-etapa { background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px; padding:18px 16px; border-top:4px solid var(--vm-claro); }
+  .card-etapa .num { font-size:11px; font-weight:700; color:var(--vm-claro); text-transform:uppercase; letter-spacing:.08em; }
+  .card-etapa h4   { font-size:15px; font-weight:700; color:var(--vm-escuro); margin:4px 0 8px; }
+  .card-etapa p    { font-size:13px; color:#555; margin:0; line-height:1.55; }
+  .card-etapa.c1 { border-top-color:#ef4444; } .card-etapa.c1 .num { color:#ef4444; }
+  .card-etapa.c2 { border-top-color:#f97316; } .card-etapa.c2 .num { color:#c2410c; }
+  .card-etapa.c3 { border-top-color:#eab308; } .card-etapa.c3 .num { color:#a16207; }
+  .card-etapa.c4 { border-top-color:#22c55e; } .card-etapa.c4 .num { color:#15803d; }
+  .card-etapa.c5 { border-top-color:#3b82f6; } .card-etapa.c5 .num { color:#1d4ed8; }
+  .card-etapa.c6 { border-top-color:#a855f7; } .card-etapa.c6 .num { color:#7e22ce; }
+
+  .processo { display:flex; flex-direction:column; gap:0; margin:24px 0; position:relative; }
+  .processo::before { content:''; position:absolute; left:22px; top:28px; bottom:28px; width:2px; background: var(--cinza-borda); }
+  .processo-item { display:flex; gap:20px; align-items:flex-start; padding:12px 0; position:relative; }
+  .processo-num { width:44px; height:44px; flex-shrink:0; background: linear-gradient(135deg, #7f1d1d, #dc2626, #f87171); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; z-index:1; }
+  .processo-body { flex:1; }
+  .processo-body h4 { font-size:15px; font-weight:700; color:var(--vm-escuro); margin-bottom:4px; }
+  .processo-body p  { font-size:14px; margin:0; color:#555; }
+
+  .comparativo { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0; }
+  .comp-card { background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px; padding:18px; }
+  .comp-card h4 { font-size:14px; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .comp-card ul { padding-left:16px; font-size:13.5px; line-height:2; color:#444; }
+
+  .tag-verde { background:#eafaf1; color:var(--verde);    border:1px solid #a9dfbf; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-vm    { background:#fff1f1; color:var(--vm-medio); border:1px solid #fca5a5; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-azul  { background:#eef2ff; color:var(--azul);     border:1px solid #bfdbfe; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+  .tag-roxo  { background:#f3eafc; color:var(--roxo);     border:1px solid #d7bde2; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:700; }
+
+  .exemplo-real { background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px; padding:20px 22px; margin:20px 0; }
+  .exemplo-real .label { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--vm-claro); margin-bottom:8px; }
+  .exemplo-real h4 { font-size:16px; font-weight:700; color:var(--vm-escuro); margin-bottom:10px; }
+  .exemplo-real .label-ok { color: var(--verde); }
+  .exemplo-real p  { font-size:14px; margin-bottom:10px; color:#444; }
+  .exemplo-real p:last-child { margin-bottom:0; }
+
+  .arquivo-label { display:inline-block; background:#1e0a0a; color:#fca5a5; font-family:'Courier New',monospace; font-size:12px; font-weight:700; padding:4px 12px; border-radius:6px 6px 0 0; margin-bottom:-4px; }
+
+  .rodape { text-align:center; margin-top:50px; color:#888; font-size:13px; }
+  .rodape p { margin-bottom:4px; }
+
+  @media (max-width:768px) {
+    .sidebar { display:none; }
+    .content { margin-left:0; }
+    section { padding:30px 24px 10px; }
+    .hero { padding:40px 24px 30px; }
+    .comparativo { grid-template-columns:1fr; }
+    .cards-etapas { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:480px) { .cards-etapas { grid-template-columns:1fr; } }
+</style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    .apostila-topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 300;
+      height: 60px;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .topbar-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      background: #fff1f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s, color .15s, border-color .15s;
+      white-space: nowrap;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .topbar-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #7f1d1d;
+      flex: 1;
+      text-align: center;
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+    .theme-toggle {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #fdf2f2;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, border-color .15s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .theme-toggle:hover { background: #fff1f2; border-color: #fecaca; }
+    .sidebar { top: 60px !important; height: calc(100vh - 60px) !important; }
+    .content  { padding-top: 60px; }
+    body.dark {
+      --cinza-bg:    #111010;
+      --vm-suave:    #1c1919;
+      --cinza-borda: #3a2e2e;
+      --texto:       #f2e8e8;
+    }
+    body.dark { background: #111010 !important; color: #f2e8e8; }
+    body.dark .apostila-topbar { background: rgba(17,16,16,.96); border-bottom-color: #3a2e2e; }
+    body.dark .topbar-back { color: #fca5a5; background: #1c1919; border-color: #3a2e2e; }
+    body.dark .topbar-back:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    body.dark .topbar-title { color: #fca5a5; }
+    body.dark .theme-toggle { background: #1c1919; border-color: #3a2e2e; }
+    body.dark .box-dica  { background: #1a1515; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-aviso { background: #1a1811; border-left-color: #f59e0b; color: #f2e8e8; }
+    body.dark .box-info  { background: #111a13; border-left-color: #22c55e; color: #f2e8e8; }
+    body.dark .box-erro  { background: #1c1213; border-left-color: #ef4444; color: #f2e8e8; }
+    body.dark .box-azul  { background: #111520; border-left-color: #60a5fa; color: #f2e8e8; }
+    body.dark .box-roxo  { background: #15111e; border-left-color: #a78bfa; color: #f2e8e8; }
+    body.dark td { border-color: #3a2e2e !important; color: #f2e8e8; }
+    body.dark tr:nth-child(even) td { background: #1c1919; }
+    body.dark .card-etapa, body.dark .comp-card, body.dark .exemplo-real {
+      background: #1c1919; border-color: #3a2e2e; color: #f2e8e8;
+    }
+    body.dark .card-etapa p, body.dark .comp-card ul { color: #c9a8a8; }
+    body.dark .card-etapa h4, body.dark .processo-body h4 { color: #f2e8e8; }
+    body.dark .processo-body p { color: #c9a8a8; }
+    body.dark .section-title h2 { color: #fca5a5; }
+    body.dark h3 { color: #f87171; }
+    body.dark p, body.dark li { color: #f2e8e8; }
+    body.dark code:not([class]) { background: #1c1919; color: #f87171; border-color: #3a2e2e; }
+  </style>
+  <script>if(localStorage.getItem('theme')==='dark')document.documentElement.style.background='#111010';</script>
+</head>
+<body>
+<script>if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark');</script>
+
+<header class="apostila-topbar">
+  <a class="topbar-back" href="../index.html">← Início</a>
+  <span class="topbar-title">Spring Boot Backend · Security + JWT</span>
+  <button class="theme-toggle" id="themeToggle" title="Alternar modo claro/escuro">🌙</button>
+</header>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>Spring Boot Backend<br>Security + JWT</h1>
+    <p>Apostila completa — Java 17 · ADS</p>
+  </div>
+  <nav>
+    <div class="nav-group-title">Fundamentos</div>
+    <a href="#s1"><span class="num">1</span> Visão Geral do Backend</a>
+    <a href="#s2"><span class="num">2</span> Estrutura de pacotes</a>
+    <a href="#s3"><span class="num">3</span> Dependências — pom.xml</a>
+    <a href="#s4"><span class="num">4</span> application.properties</a>
+
+    <div class="nav-group-title">Camada de Dados</div>
+    <a href="#s5"><span class="num">5</span> Entidade Usuario</a>
+    <a href="#s6"><span class="num">6</span> UsuarioRepository</a>
+    <a href="#s7"><span class="num">7</span> UsuarioDetailsService</a>
+
+    <div class="nav-group-title">Segurança JWT</div>
+    <a href="#s8"><span class="num">8</span> JwtUtil — gerar e validar</a>
+    <a href="#s9"><span class="num">9</span> JwtAuthFilter</a>
+    <a href="#s10"><span class="num">10</span> CorsConfig</a>
+    <a href="#s11"><span class="num">11</span> SecurityConfig</a>
+
+    <div class="nav-group-title">Camada Web</div>
+    <a href="#s12"><span class="num">12</span> DTOs de Request e Response</a>
+    <a href="#s13"><span class="num">13</span> AuthController</a>
+    <a href="#s14"><span class="num">14</span> UsuarioController</a>
+
+    <div class="nav-group-title">Referência</div>
+    <a href="#s15"><span class="num">15</span> Fluxo completo de autenticação</a>
+    <a href="#s16"><span class="num">16</span> Erros comuns</a>
+  </nav>
+</aside>
+
+<main class="content">
+
+  <div class="hero">
+    <h1>Spring Boot Backend — Segurança com JWT</h1>
+    <p>Apostila completa para construir do zero um backend Spring Boot com Spring Security 6
+      que autentica usuários via <strong>JWT (JSON Web Token)</strong> e expõe uma API REST
+      segura para consumo pelo app React Native. Cada classe explicada linha a linha.</p>
+    <div class="badges">
+      <span class="badge">Spring Boot 3.4.5</span>
+      <span class="badge">Spring Security 6</span>
+      <span class="badge">JJWT 0.12.3</span>
+      <span class="badge">Java 17</span>
+      <span class="badge">MySQL + JPA</span>
+      <span class="badge">BCrypt</span>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════ SEÇÃO 1 ══════════════════════════════════ -->
+  <section id="s1">
+    <div class="section-title">
+      <div class="section-num">1</div>
+      <h2>Visão Geral do Backend</h2>
+    </div>
+
+    <p>O backend é uma <strong>API REST</strong> construída com Spring Boot. Ele recebe requisições HTTP do app React Native, verifica as credenciais, emite tokens JWT e protege os endpoints com base no token recebido. Não há páginas HTML — tudo é JSON.</p>
+
+    <div class="box box-azul">
+      <strong>ℹ️ Por que JWT em vez de sessão?</strong>
+      Sessões HTTP exigem que o servidor guarde estado (qual usuário está logado). Apps móveis não funcionam bem com cookies de sessão. O JWT resolve isso: o servidor emite um token assinado e o cliente o envia em cada request — o servidor verifica a assinatura sem guardar nada. É o modelo <strong>stateless</strong>.
+    </div>
+
+    <h3>As 8 responsabilidades do backend</h3>
+
+    <div class="cards-etapas">
+      <div class="card-etapa c1">
+        <div class="num">Dados</div>
+        <h4>🗄️ Usuario (JPA)</h4>
+        <p>Representa o usuário no banco. Armazena email, hash BCrypt e role.</p>
+      </div>
+      <div class="card-etapa c1">
+        <div class="num">Dados</div>
+        <h4>🔍 Repository</h4>
+        <p>Busca o usuário no MySQL pelo email com <code>findByEmail()</code>.</p>
+      </div>
+      <div class="card-etapa c2">
+        <div class="num">Serviço</div>
+        <h4>🔗 UserDetailsService</h4>
+        <p>Ponte entre o banco e o Spring Security — carrega o usuário para autenticação.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">JWT</div>
+        <h4>🔑 JwtUtil</h4>
+        <p>Gera tokens assinados com HS256 e valida tokens recebidos.</p>
+      </div>
+      <div class="card-etapa c3">
+        <div class="num">JWT</div>
+        <h4>🔍 JwtAuthFilter</h4>
+        <p>Intercepta cada request, extrai e valida o token do header Authorization.</p>
+      </div>
+      <div class="card-etapa c4">
+        <div class="num">Config</div>
+        <h4>⚙️ SecurityConfig</h4>
+        <p>Define regras de acesso, CORS, CSRF e a cadeia de filtros stateless.</p>
+      </div>
+      <div class="card-etapa c5">
+        <div class="num">API</div>
+        <h4>🚪 AuthController</h4>
+        <p>Endpoints públicos: <code>POST /api/auth/login</code> e <code>POST /api/auth/cadastro</code>.</p>
+      </div>
+      <div class="card-etapa c6">
+        <div class="num">API</div>
+        <h4>🔒 UsuarioController</h4>
+        <p>Endpoints protegidos — só acessíveis com JWT válido no header.</p>
+      </div>
+    </div>
+
+    <h3>Fluxo resumido</h3>
+    <div class="diagrama"><pre><span class="cm">  React Native App                   Spring Boot Backend</span>
+<span class="cm">  ─────────────────                  ─────────────────────────────────────────</span>
+
+<span class="cm">  POST /api/auth/login  ──────────▶  AuthController</span>
+<span class="cm">  {"email","senha"}                    └─▶ AuthenticationManager</span>
+<span class="cm">                                           └─▶ UsuarioDetailsService (banco)</span>
+<span class="cm">                                               └─▶ BCrypt.matches()</span>
+<span class="cm">  {"token": "eyJ..."}  ◀──────────       └─▶ JwtUtil.generateToken()</span>
+
+<span class="cm">  GET /api/home         ──────────▶  JwtAuthFilter</span>
+<span class="cm">  Authorization:                       └─▶ JwtUtil.isValid()</span>
+<span class="cm">    Bearer eyJ...                          └─▶ SecurityContext.setAuth()</span>
+<span class="cm">                                               └─▶ UsuarioController.home()</span>
+<span class="cm">  {"mensagem","email"}  ◀──────────  200 OK</span></pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 2 ══════════════════════════════════ -->
+  <section id="s2">
+    <div class="section-title">
+      <div class="section-num">2</div>
+      <h2>Estrutura de Pacotes</h2>
+    </div>
+
+    <p>A organização por pacotes é fundamental em projetos Spring. Cada pacote tem uma responsabilidade clara, facilitando manutenção e evitando dependências circulares.</p>
+
+    <div class="diagrama"><pre><span class="dest">src/main/java/com/exemplo/sistemalogin/</span>
+<span class="cm">│</span>
+<span class="amarelo">├── SistemaLoginApplication.java</span>   <span class="cm">← ponto de entrada (@SpringBootApplication)</span>
+<span class="cm">│</span>
+<span class="verde">├── model/</span>
+<span class="cm">│   └── Usuario.java</span>               <span class="cm">← @Entity — representa a tabela "usuarios"</span>
+<span class="cm">│</span>
+<span class="verde">├── repository/</span>
+<span class="cm">│   └── UsuarioRepository.java</span>     <span class="cm">← interface JPA com findByEmail()</span>
+<span class="cm">│</span>
+<span class="verde">├── service/</span>
+<span class="cm">│   └── UsuarioDetailsService.java</span> <span class="cm">← implements UserDetailsService</span>
+<span class="cm">│</span>
+<span class="verde">├── security/</span>
+<span class="cm">│   ├── JwtUtil.java</span>               <span class="cm">← gera e valida tokens JWT</span>
+<span class="cm">│   └── JwtAuthFilter.java</span>         <span class="cm">← extends OncePerRequestFilter</span>
+<span class="cm">│</span>
+<span class="verde">├── config/</span>
+<span class="cm">│   ├── SecurityConfig.java</span>        <span class="cm">← @Configuration @EnableWebSecurity</span>
+<span class="cm">│   └── CorsConfig.java</span>            <span class="cm">← implements WebMvcConfigurer</span>
+<span class="cm">│</span>
+<span class="verde">├── controller/</span>
+<span class="cm">│   ├── AuthController.java</span>        <span class="cm">← endpoints públicos de auth</span>
+<span class="cm">│   └── UsuarioController.java</span>     <span class="cm">← endpoints protegidos</span>
+<span class="cm">│</span>
+<span class="verde">└── dto/</span>
+<span class="cm">    ├── LoginRequest.java</span>          <span class="cm">← DTO de entrada do login</span>
+<span class="cm">    ├── CadastroRequest.java</span>       <span class="cm">← DTO de entrada do cadastro</span>
+<span class="cm">    └── AuthResponse.java</span>          <span class="cm">← DTO de resposta com o token</span>
+<span class="cm">
+src/main/resources/
+└── application.properties</span>        <span class="cm">← banco, JPA, chave JWT</span></pre></div>
+
+    <table>
+      <tr><th>Pacote</th><th>Camada</th><th>Responsabilidade</th></tr>
+      <tr><td><code>model</code></td><td>Dados</td><td>Entidades JPA mapeadas para tabelas do banco</td></tr>
+      <tr><td><code>repository</code></td><td>Dados</td><td>Interfaces Spring Data JPA para queries</td></tr>
+      <tr><td><code>service</code></td><td>Negócio</td><td>Lógica de negócio, integração com Spring Security</td></tr>
+      <tr><td><code>security</code></td><td>Segurança</td><td>Geração/validação JWT e filtro de autenticação</td></tr>
+      <tr><td><code>config</code></td><td>Configuração</td><td>Beans de segurança, CORS e outras configs globais</td></tr>
+      <tr><td><code>controller</code></td><td>Web</td><td>Endpoints REST que recebem e respondem JSON</td></tr>
+      <tr><td><code>dto</code></td><td>Web</td><td>Objetos de transferência de dados (entrada e saída)</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 3 ══════════════════════════════════ -->
+  <section id="s3">
+    <div class="section-title">
+      <div class="section-num">3</div>
+      <h2>Dependências — pom.xml</h2>
+    </div>
+
+    <p>O <code>pom.xml</code> declara todas as bibliotecas do projeto. O Spring Boot gerencia as versões automaticamente via <code>spring-boot-starter-parent</code> — você só precisa declarar as versões das libs externas (como o JJWT).</p>
+
+    <div class="arquivo-label">pom.xml</div>
+    <div class="diagrama"><pre><span class="tg">&lt;parent&gt;</span>
+  <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+  <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-parent<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;version&gt;</span><span class="nm">3.4.5</span><span class="tg">&lt;/version&gt;</span>
+<span class="tg">&lt;/parent&gt;</span>
+
+<span class="tg">&lt;properties&gt;</span>
+  <span class="tg">&lt;java.version&gt;</span>17<span class="tg">&lt;/java.version&gt;</span>
+<span class="tg">&lt;/properties&gt;</span>
+
+<span class="tg">&lt;dependencies&gt;</span>
+
+  <span class="pp">&lt;!-- Web: habilita @RestController e serialização JSON (Jackson) --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-web<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- Security: núcleo do Spring Security 6 --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-security<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- JPA: mapeamento objeto-relacional e Hibernate --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-data-jpa<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- Validation: @NotBlank, @Email, @Size nos DTOs --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.springframework.boot<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>spring-boot-starter-validation<span class="tg">&lt;/artifactId&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- MySQL: driver JDBC para conexão com o banco --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>com.mysql<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>mysql-connector-j<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- Lombok: elimina boilerplate (getters, setters, construtores) --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>org.projectlombok<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>lombok<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;optional&gt;</span>true<span class="tg">&lt;/optional&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+  <span class="pp">&lt;!-- JJWT: gerar e validar JSON Web Tokens --&gt;</span>
+  <span class="pp">&lt;!-- São 3 artefatos obrigatórios, sempre na mesma versão --&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>io.jsonwebtoken<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>jjwt-api<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span><span class="nm">0.12.3</span><span class="tg">&lt;/version&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>io.jsonwebtoken<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>jjwt-impl<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span><span class="nm">0.12.3</span><span class="tg">&lt;/version&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+  <span class="tg">&lt;dependency&gt;</span>
+    <span class="tg">&lt;groupId&gt;</span>io.jsonwebtoken<span class="tg">&lt;/groupId&gt;</span>
+    <span class="tg">&lt;artifactId&gt;</span>jjwt-jackson<span class="tg">&lt;/artifactId&gt;</span>
+    <span class="tg">&lt;version&gt;</span><span class="nm">0.12.3</span><span class="tg">&lt;/version&gt;</span>
+    <span class="tg">&lt;scope&gt;</span>runtime<span class="tg">&lt;/scope&gt;</span>
+  <span class="tg">&lt;/dependency&gt;</span>
+
+<span class="tg">&lt;/dependencies&gt;</span></pre></div>
+
+    <table>
+      <tr><th>Dependência</th><th>Para que serve neste projeto</th></tr>
+      <tr><td><code>starter-web</code></td><td>Habilita <code>@RestController</code>, serializa/deserializa JSON via Jackson</td></tr>
+      <tr><td><code>starter-security</code></td><td>Núcleo — filtros, autenticação, autorização, BCrypt</td></tr>
+      <tr><td><code>starter-data-jpa</code></td><td>Hibernate + Spring Data — queries automáticas pelo nome do método</td></tr>
+      <tr><td><code>starter-validation</code></td><td>Valida campos dos DTOs com anotações (<code>@NotBlank</code>, <code>@Email</code>)</td></tr>
+      <tr><td><code>mysql-connector-j</code></td><td>Driver JDBC — conexão física com o banco MySQL</td></tr>
+      <tr><td><code>lombok</code></td><td>Gera getters, setters, construtores em tempo de compilação</td></tr>
+      <tr><td><code>jjwt-api/impl/jackson</code></td><td>Cria e verifica tokens JWT com algoritmo HS256</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 4 ══════════════════════════════════ -->
+  <section id="s4">
+    <div class="section-title">
+      <div class="section-num">4</div>
+      <h2>application.properties</h2>
+    </div>
+
+    <p>Centraliza todas as configurações do ambiente: banco de dados, JPA/Hibernate e a chave secreta do JWT. <strong>Nunca versione este arquivo com dados reais</strong> — use variáveis de ambiente em produção.</p>
+
+    <div class="arquivo-label">src/main/resources/application.properties</div>
+    <div class="diagrama"><pre><span class="cm"># ── Banco de Dados MySQL ────────────────────────────────────────────</span>
+spring.datasource.url=jdbc:mysql://localhost:3306/sistema_login?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=America/Sao_Paulo
+spring.datasource.username=root
+spring.datasource.password=sua_senha_aqui
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+<span class="cm"># ── JPA / Hibernate ────────────────────────────────────────────────</span>
+<span class="cm"># update: cria/atualiza tabelas sem apagar dados (use em dev)</span>
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+
+<span class="cm"># ── JWT ────────────────────────────────────────────────────────────</span>
+<span class="cm"># Chave Base64 de mínimo 256 bits. Gere com: openssl rand -base64 32</span>
+jwt.secret=dGhpcyBpcyBhIHNlY3JldCBrZXkgZm9yIGp3dCB0b2tlbg==
+<span class="cm"># Expiração em milissegundos: 86400000 = 24 horas</span>
+jwt.expiration=86400000
+
+<span class="cm"># ── Servidor ───────────────────────────────────────────────────────</span>
+server.port=8080</pre></div>
+
+    <div class="box box-aviso">
+      <strong>⚠️ Nunca use a chave do exemplo em produção</strong>
+      A chave <code>jwt.secret</code> mostrada é apenas ilustrativa. Gere a sua própria com:
+      <code>openssl rand -base64 32</code>. Em produção, injete via variável de ambiente:
+      <code>jwt.secret=${JWT_SECRET}</code> e defina a variável no servidor/container.
+    </div>
+
+    <table>
+      <tr><th>Propriedade <code>ddl-auto</code></th><th>Comportamento</th><th>Quando usar</th></tr>
+      <tr><td><code>update</code></td><td>Cria/altera tabelas sem apagar dados existentes</td><td>Desenvolvimento</td></tr>
+      <tr><td><code>create</code></td><td>Derruba e recria todas as tabelas a cada restart</td><td>Testes locais</td></tr>
+      <tr><td><code>validate</code></td><td>Valida o schema sem fazer nenhuma alteração</td><td>Pré-produção</td></tr>
+      <tr><td><code>none</code></td><td>Sem ação alguma do Hibernate</td><td>Produção</td></tr>
+    </table>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 5 ══════════════════════════════════ -->
+  <section id="s5">
+    <div class="section-title">
+      <div class="section-num">5</div>
+      <h2>Entidade Usuario</h2>
+    </div>
+
+    <p>A entidade é a representação Java da tabela no banco. O JPA lê as anotações e cria/atualiza a tabela <code>usuarios</code> automaticamente com base nesta classe.</p>
+
+    <div class="arquivo-label">model/Usuario.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.model;
+
+<span class="an">@Data</span>               <span class="cm">// Lombok: gera getters, setters, equals, hashCode, toString</span>
+<span class="an">@NoArgsConstructor</span>  <span class="cm">// Lombok: construtor sem args — OBRIGATÓRIO para JPA</span>
+<span class="an">@AllArgsConstructor</span> <span class="cm">// Lombok: construtor com todos os campos</span>
+<span class="an">@Entity</span>             <span class="cm">// JPA: esta classe é mapeada para uma tabela no banco</span>
+<span class="an">@Table</span>(<span class="at">name</span> = <span class="str">"usuarios"</span>)  <span class="cm">// define o nome exato da tabela</span>
+<span class="kw">public class</span> <span class="fn">Usuario</span> {
+
+  <span class="an">@Id</span>
+  <span class="an">@GeneratedValue</span>(<span class="at">strategy</span> = GenerationType.IDENTITY)
+  <span class="cm">// IDENTITY: o banco gera o ID automaticamente (AUTO_INCREMENT no MySQL)</span>
+  <span class="kw">private</span> Long id;
+
+  <span class="an">@Column</span>(<span class="at">nullable</span> = <span class="kw">false</span>, <span class="at">unique</span> = <span class="kw">true</span>, <span class="at">length</span> = <span class="nm">150</span>)
+  <span class="cm">// nullable=false → NOT NULL no banco
+  // unique=true    → cria um índice UNIQUE (não permite dois usuários com o mesmo email)</span>
+  <span class="kw">private</span> String email;
+
+  <span class="an">@Column</span>(<span class="at">nullable</span> = <span class="kw">false</span>, <span class="at">length</span> = <span class="nm">255</span>)
+  <span class="cm">// Armazena o HASH BCrypt, não a senha em texto.
+  // BCrypt gera strings de ~60 chars, mas 255 garante espaço</span>
+  <span class="kw">private</span> String senha;
+
+  <span class="an">@Column</span>(<span class="at">nullable</span> = <span class="kw">false</span>, <span class="at">length</span> = <span class="nm">30</span>)
+  <span class="cm">// Exemplos: "ROLE_USER" ou "ROLE_ADMIN"
+  // O prefixo ROLE_ é obrigatório para o Spring Security reconhecer</span>
+  <span class="kw">private</span> String role;
+}</pre></div>
+
+    <div class="comparativo">
+      <div class="comp-card">
+        <h4><span class="tag-vm">ROLE_USER</span> &nbsp; Usuário comum</h4>
+        <ul>
+          <li>Acessa <code>/api/home</code></li>
+          <li>Não acessa <code>/api/admin/**</code></li>
+          <li>Atribuído automaticamente no cadastro</li>
+          <li>Maioria dos usuários do sistema</li>
+        </ul>
+      </div>
+      <div class="comp-card">
+        <h4><span class="tag-verde">ROLE_ADMIN</span> &nbsp; Administrador</h4>
+        <ul>
+          <li>Acessa todos os endpoints</li>
+          <li>Acessa <code>/api/admin/**</code></li>
+          <li>Atribuído manualmente no banco</li>
+          <li>Tem acesso irrestrito à API</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="box box-dica">
+      <strong>💡 Por que o prefixo <code>ROLE_</code>?</strong>
+      O Spring Security tem dois conceitos: <strong>role</strong> e <strong>authority</strong>. Ao usar <code>.hasRole("USER")</code> no SecurityConfig, o framework adiciona <code>ROLE_</code> automaticamente. Ao usar <code>.hasAuthority("ROLE_USER")</code>, você escreve o nome completo. Escolha um padrão e mantenha consistente no projeto todo.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 6 ══════════════════════════════════ -->
+  <section id="s6">
+    <div class="section-title">
+      <div class="section-num">6</div>
+      <h2>UsuarioRepository</h2>
+    </div>
+
+    <p>O Repository é a interface que faz o acesso ao banco. O Spring Data JPA implementa automaticamente os métodos com base no nome — você não escreve SQL.</p>
+
+    <div class="arquivo-label">repository/UsuarioRepository.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.repository;
+
+<span class="an">@Repository</span>  <span class="cm">// marca como componente de repositório (opcional — detectado pelo JPA)</span>
+<span class="kw">public interface</span> <span class="fn">UsuarioRepository</span>
+    <span class="kw">extends</span> JpaRepository&lt;Usuario, Long&gt; {
+  <span class="cm">// JpaRepository já fornece:
+  //   save(), findById(), findAll(), deleteById(), count(), existsById()...</span>
+
+  <span class="cm">// Spring Data lê o nome do método e gera automaticamente:
+  // SELECT * FROM usuarios WHERE email = ?</span>
+  Optional&lt;Usuario&gt; <span class="fn">findByEmail</span>(String email);
+
+  <span class="cm">// Verifica se já existe um usuário com aquele email (sem trazer o objeto)
+  // Útil para validação no cadastro sem carregar o usuário completo</span>
+  <span class="kw">boolean</span> <span class="fn">existsByEmail</span>(String email);
+}</pre></div>
+
+    <div class="box box-info">
+      <strong>✅ Por que retornar <code>Optional&lt;Usuario&gt;</code>?</strong>
+      Se o usuário não existir no banco, o método retorna <code>Optional.empty()</code> em vez de <code>null</code>. Isso evita <code>NullPointerException</code> e força o código chamador a tratar explicitamente o caso de ausência com <code>.orElseThrow()</code>, tornando o código mais seguro e legível.
+    </div>
+
+    <h3>Como o Spring Data gera as queries</h3>
+    <table>
+      <tr><th>Nome do método</th><th>SQL gerado</th></tr>
+      <tr><td><code>findByEmail(String email)</code></td><td><code>SELECT * FROM usuarios WHERE email = ?</code></td></tr>
+      <tr><td><code>existsByEmail(String email)</code></td><td><code>SELECT COUNT(*) > 0 FROM usuarios WHERE email = ?</code></td></tr>
+      <tr><td><code>findByEmailAndRole(String, String)</code></td><td><code>SELECT * FROM usuarios WHERE email = ? AND role = ?</code></td></tr>
+      <tr><td><code>findAllByRole(String role)</code></td><td><code>SELECT * FROM usuarios WHERE role = ?</code></td></tr>
+    </table>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 7 ══════════════════════════════════ -->
+  <section id="s7">
+    <div class="section-title">
+      <div class="section-num">7</div>
+      <h2>UsuarioDetailsService</h2>
+    </div>
+
+    <p>Esta é a <strong>ponte central</strong> entre o seu banco de dados e o Spring Security. O framework não sabe como seus dados estão estruturados — ele chama <code>loadUserByUsername()</code> e você decide como buscar e montar o objeto <code>UserDetails</code>.</p>
+
+    <div class="arquivo-label">service/UsuarioDetailsService.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.service;
+
+<span class="an">@Service</span>  <span class="cm">// registra como bean de serviço no contexto Spring</span>
+<span class="kw">public class</span> <span class="fn">UsuarioDetailsService</span>
+    <span class="kw">implements</span> UserDetailsService {
+  <span class="cm">// UserDetailsService é a interface do Spring Security —
+  // você DEVE implementá-la para ensinar ao framework como buscar usuários</span>
+
+  <span class="an">@Autowired</span>
+  <span class="kw">private</span> UsuarioRepository usuarioRepository;
+
+  <span class="an">@Override</span>
+  <span class="kw">public</span> UserDetails <span class="fn">loadUserByUsername</span>(String email)
+      <span class="kw">throws</span> UsernameNotFoundException {
+    <span class="cm">// O parâmetro se chama "username" por convenção do framework,
+    // mas aqui ele contém o EMAIL — pois é nosso identificador único</span>
+
+    <span class="cm">// 1. Busca o usuário no banco pelo email</span>
+    Usuario usuario = usuarioRepository
+        .<span class="fn">findByEmail</span>(email)
+        .<span class="fn">orElseThrow</span>(() ->
+            <span class="kw">new</span> <span class="fn">UsernameNotFoundException</span>(
+                <span class="str">"Usuário não encontrado: "</span> + email
+            )
+        );
+    <span class="cm">// Se não encontrar, lança UsernameNotFoundException
+    // O Spring Security captura e retorna 401 automaticamente</span>
+
+    <span class="cm">// 2. Converte a string "ROLE_USER" para GrantedAuthority</span>
+    SimpleGrantedAuthority authority =
+        <span class="kw">new</span> <span class="fn">SimpleGrantedAuthority</span>(usuario.<span class="fn">getRole</span>());
+
+    <span class="cm">// 3. Retorna UserDetails — objeto padrão que o framework entende
+    //    User(username, passwordHash, coleção de roles)</span>
+    <span class="kw">return new</span> <span class="fn">User</span>(
+        usuario.<span class="fn">getEmail</span>(),
+        usuario.<span class="fn">getSenha</span>(),                       <span class="cm">// hash BCrypt do banco</span>
+        Collections.<span class="fn">singletonList</span>(authority)       <span class="cm">// lista com 1 role</span>
+    );
+  }
+}</pre></div>
+
+    <div class="box box-roxo">
+      <strong>🔌 O ciclo de vida da autenticação</strong>
+      Quando o <code>AuthenticationManager.authenticate()</code> é chamado, ele delega para o <code>DaoAuthenticationProvider</code>, que chama <code>loadUserByUsername(email)</code>, recebe o <code>UserDetails</code> com o hash BCrypt e usa o <code>BCryptPasswordEncoder</code> para comparar com a senha enviada. Você não compara senhas manualmente — o framework faz isso.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 8 ══════════════════════════════════ -->
+  <section id="s8">
+    <div class="section-title">
+      <div class="section-num">8</div>
+      <h2>JwtUtil — Gerar e Validar Tokens</h2>
+    </div>
+
+    <p>O <code>JwtUtil</code> encapsula toda a lógica JWT. Ele usa a biblioteca JJWT para criar tokens assinados com HMAC-SHA256 e para validar tokens recebidos nas requisições.</p>
+
+    <h3>Anatomia de um JWT</h3>
+    <div class="diagrama"><pre><span class="cm">eyJhbGciOiJIUzI1NiJ9  .  eyJzdWIiOiJ1c2VyQGVtYWlsLmNvbSIsImlhdCI6MTcxNzAwMDAwMCwiZXhwIjoxNzE3MDg2NDAwfQ  .  abc123assinatura</span>
+
+<span class="dest">HEADER</span>                     <span class="dest">PAYLOAD (Claims)</span>                                                                    <span class="dest">SIGNATURE</span>
+<span class="cm">─────────────────────────  ──────────────────────────────────────────────────────────────────────────────────────  ───────────</span>
+{                          {                                                                                         HMAC-SHA256(
+  "alg": "HS256"             "sub": "user@email.com",  ← subject = email do usuário                                  header +
+}                            "iat": 1717000000,        ← issued at = quando foi gerado                               payload,
+<span class="cm">Base64URL encoded</span>            "exp": 1717086400         ← expiration = quando expira                                   secret
+                           }                                                                                         )
+                           <span class="cm">Base64URL encoded (NÃO criptografado — qualquer um pode ler)</span></pre></div>
+
+    <div class="box box-aviso">
+      <strong>⚠️ O payload do JWT NÃO é criptografado</strong>
+      Qualquer pessoa com o token pode decodificar o payload e ler os dados. Nunca coloque senhas, dados sensíveis ou informações privadas no payload. A <strong>assinatura</strong> garante que ninguém alterou o token — mas não que ninguém pode lê-lo.
+    </div>
+
+    <div class="arquivo-label">security/JwtUtil.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.security;
+
+<span class="an">@Component</span>  <span class="cm">// bean gerenciado pelo Spring — pode ser @Autowired em outros beans</span>
+<span class="kw">public class</span> <span class="fn">JwtUtil</span> {
+
+  <span class="cm">// Lê a chave do application.properties</span>
+  <span class="an">@Value</span>(<span class="str">"${jwt.secret}"</span>)
+  <span class="kw">private</span> String secret;
+
+  <span class="an">@Value</span>(<span class="str">"${jwt.expiration}"</span>)
+  <span class="kw">private long</span> expiration;  <span class="cm">// em milissegundos</span>
+
+
+  <span class="cm">// Converte a string Base64 da propriedade em SecretKey (objeto JJWT)</span>
+  <span class="kw">private</span> SecretKey <span class="fn">getKey</span>() {
+    <span class="kw">return</span> Keys.<span class="fn">hmacShaKeyFor</span>(
+        Decoders.BASE64.<span class="fn">decode</span>(secret)
+    );
+    <span class="cm">// Keys.hmacShaKeyFor lança WeakKeyException se a chave
+    // tiver menos de 256 bits (32 bytes após decodificação)</span>
+  }
+
+
+  <span class="cm">// ─── GERAR TOKEN ─────────────────────────────────────────</span>
+  <span class="kw">public</span> String <span class="fn">generateToken</span>(String email) {
+    <span class="kw">return</span> Jwts.<span class="fn">builder</span>()
+        .<span class="fn">subject</span>(email)                          <span class="cm">// "sub" no payload</span>
+        .<span class="fn">issuedAt</span>(<span class="kw">new</span> Date())                    <span class="cm">// "iat" = agora</span>
+        .<span class="fn">expiration</span>(<span class="kw">new</span> Date(
+            System.<span class="fn">currentTimeMillis</span>() + expiration  <span class="cm">// "exp" = agora + 24h</span>
+        ))
+        .<span class="fn">signWith</span>(<span class="fn">getKey</span>())                      <span class="cm">// assina com HMAC-SHA256</span>
+        .<span class="fn">compact</span>();                               <span class="cm">// serializa para string</span>
+  }
+
+
+  <span class="cm">// ─── EXTRAIR EMAIL DO TOKEN ───────────────────────────────</span>
+  <span class="kw">public</span> String <span class="fn">extractEmail</span>(String token) {
+    <span class="kw">return</span> Jwts.<span class="fn">parser</span>()
+        .<span class="fn">verifyWith</span>(<span class="fn">getKey</span>())    <span class="cm">// define a chave para verificar a assinatura</span>
+        .<span class="fn">build</span>()
+        .<span class="fn">parseSignedClaims</span>(token)  <span class="cm">// valida e parseia (lança exceção se inválido)</span>
+        .<span class="fn">getPayload</span>()
+        .<span class="fn">getSubject</span>();             <span class="cm">// retorna o campo "sub" (email)</span>
+  }
+
+
+  <span class="cm">// ─── VERIFICAR VALIDADE ───────────────────────────────────</span>
+  <span class="kw">public boolean</span> <span class="fn">isValid</span>(String token, UserDetails userDetails) {
+    <span class="kw">try</span> {
+      String emailDoToken = <span class="fn">extractEmail</span>(token);
+      <span class="cm">// Verifica:
+      // 1. O email no token bate com o UserDetails carregado do banco
+      // 2. JJWT já verifica a expiração dentro de parseSignedClaims()</span>
+      <span class="kw">return</span> emailDoToken.<span class="fn">equals</span>(userDetails.<span class="fn">getUsername</span>());
+    } <span class="kw">catch</span> (JwtException | IllegalArgumentException e) {
+      <span class="cm">// JwtException cobre: assinatura inválida, token expirado,
+      // token malformado, etc.</span>
+      <span class="kw">return false</span>;
+    }
+  }
+}</pre></div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 9 ══════════════════════════════════ -->
+  <section id="s9">
+    <div class="section-title">
+      <div class="section-num">9</div>
+      <h2>JwtAuthFilter — Interceptando Requisições</h2>
+    </div>
+
+    <p>Este filtro é executado em <strong>toda requisição</strong> que chega ao servidor, antes de qualquer Controller. Ele procura o token JWT no header <code>Authorization</code>, valida e, se válido, autentica o usuário no <code>SecurityContext</code> para aquela requisição.</p>
+
+    <div class="arquivo-label">security/JwtAuthFilter.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.security;
+
+<span class="an">@Component</span>
+<span class="kw">public class</span> <span class="fn">JwtAuthFilter</span> <span class="kw">extends</span> OncePerRequestFilter {
+  <span class="cm">// OncePerRequestFilter garante execução exatamente 1x por request,
+  // mesmo em casos de forward/include internos do Servlet</span>
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> JwtUtil jwtUtil;
+  <span class="an">@Autowired</span> <span class="kw">private</span> UsuarioDetailsService userDetailsService;
+
+  <span class="an">@Override</span>
+  <span class="kw">protected void</span> <span class="fn">doFilterInternal</span>(
+      HttpServletRequest  request,
+      HttpServletResponse response,
+      FilterChain         filterChain)
+      <span class="kw">throws</span> ServletException, IOException {
+
+    <span class="cm">// ── Passo 1: ler o header Authorization ────────────────</span>
+    String authHeader = request.<span class="fn">getHeader</span>(<span class="str">"Authorization"</span>);
+
+    <span class="cm">// Se não há header ou não começa com "Bearer ", passa adiante
+    // O Spring Security cuidará de retornar 401 se a rota exigir auth</span>
+    <span class="kw">if</span> (authHeader == <span class="kw">null</span> || !authHeader.<span class="fn">startsWith</span>(<span class="str">"Bearer "</span>)) {
+      filterChain.<span class="fn">doFilter</span>(request, response);
+      <span class="kw">return</span>;
+    }
+
+    <span class="cm">// ── Passo 2: extrair o token puro ──────────────────────</span>
+    <span class="cm">// "Bearer eyJ..." → remove os 7 primeiros caracteres ("Bearer ")</span>
+    String token = authHeader.<span class="fn">substring</span>(<span class="nm">7</span>);
+    String email;
+
+    <span class="kw">try</span> {
+      email = jwtUtil.<span class="fn">extractEmail</span>(token);
+    } <span class="kw">catch</span> (JwtException e) {
+      <span class="cm">// Token malformado ou com assinatura inválida</span>
+      filterChain.<span class="fn">doFilter</span>(request, response);
+      <span class="kw">return</span>;
+    }
+
+    <span class="cm">// ── Passo 3: autenticar (se ainda não autenticado) ─────</span>
+    <span class="cm">// Evita autenticar duas vezes na mesma requisição</span>
+    <span class="kw">if</span> (email != <span class="kw">null</span> &&
+        SecurityContextHolder.<span class="fn">getContext</span>().<span class="fn">getAuthentication</span>() == <span class="kw">null</span>) {
+
+      <span class="cm">// Carrega o usuário do banco usando o email do token</span>
+      UserDetails userDetails =
+          userDetailsService.<span class="fn">loadUserByUsername</span>(email);
+
+      <span class="cm">// Valida se o token pertence a este usuário e não expirou</span>
+      <span class="kw">if</span> (jwtUtil.<span class="fn">isValid</span>(token, userDetails)) {
+
+        <span class="cm">// ── Passo 4: criar objeto de autenticação ──────────</span>
+        UsernamePasswordAuthenticationToken authToken =
+            <span class="kw">new</span> <span class="fn">UsernamePasswordAuthenticationToken</span>(
+                userDetails,
+                <span class="kw">null</span>,                          <span class="cm">// credentials (null pois já autenticado)</span>
+                userDetails.<span class="fn">getAuthorities</span>()   <span class="cm">// lista de roles do usuário</span>
+            );
+
+        <span class="cm">// Adiciona detalhes do request (IP, session ID) ao token de auth</span>
+        authToken.<span class="fn">setDetails</span>(
+            <span class="kw">new</span> <span class="fn">WebAuthenticationDetailsSource</span>().<span class="fn">buildDetails</span>(request)
+        );
+
+        <span class="cm">// ── Passo 5: registrar no SecurityContext ──────────</span>
+        <span class="cm">// A partir daqui, o usuário está "logado" nesta requisição</span>
+        SecurityContextHolder.<span class="fn">getContext</span>()
+            .<span class="fn">setAuthentication</span>(authToken);
+      }
+    }
+
+    <span class="cm">// ── Passo 6: continuar a cadeia de filtros ─────────────</span>
+    filterChain.<span class="fn">doFilter</span>(request, response);
+  }
+}</pre></div>
+
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Lê o header <code>Authorization</code></h4>
+          <p>Se não existir ou não começar com <code>Bearer </code>, passa a requisição adiante sem autenticar.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Extrai e valida o token</h4>
+          <p>Remove o prefixo <code>Bearer </code> e extrai o email do payload. Se o token for malformado, passa adiante.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Carrega o usuário do banco</h4>
+          <p>Chama <code>loadUserByUsername(email)</code> para obter o <code>UserDetails</code> com as roles.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>Verifica a validade final</h4>
+          <p>Confirma que o email do token bate com o usuário carregado e que o token não expirou.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>Registra no SecurityContext</h4>
+          <p>O usuário fica autenticado nesta requisição. Os Controllers podem acessar via <code>Authentication auth</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 10 ══════════════════════════════════ -->
+  <section id="s10">
+    <div class="section-title">
+      <div class="section-num">10</div>
+      <h2>CorsConfig — Liberando o App Mobile</h2>
+    </div>
+
+    <p>O CORS (Cross-Origin Resource Sharing) é um mecanismo de segurança do navegador que bloqueia requisições vindas de origens diferentes. O app React Native, ao chamar sua API, é tratado como origem diferente — você precisa permitir explicitamente.</p>
+
+    <div class="arquivo-label">config/CorsConfig.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.config;
+
+<span class="an">@Configuration</span>
+<span class="kw">public class</span> <span class="fn">CorsConfig</span> <span class="kw">implements</span> WebMvcConfigurer {
+
+  <span class="an">@Override</span>
+  <span class="kw">public void</span> <span class="fn">addCorsMappings</span>(CorsRegistry registry) {
+    registry
+      .<span class="fn">addMapping</span>(<span class="str">"/**"</span>)
+      <span class="cm">// Aplica esta config para TODAS as rotas da API</span>
+
+      .<span class="fn">allowedOrigins</span>(<span class="str">"*"</span>)
+      <span class="cm">// Permite qualquer origem — ok para desenvolvimento
+      // Em produção: .allowedOrigins("https://meuapp.com")</span>
+
+      .<span class="fn">allowedMethods</span>(<span class="str">"GET"</span>, <span class="str">"POST"</span>, <span class="str">"PUT"</span>, <span class="str">"DELETE"</span>, <span class="str">"OPTIONS"</span>)
+      <span class="cm">// OPTIONS é obrigatório — é o preflight request que browsers/apps enviam</span>
+
+      .<span class="fn">allowedHeaders</span>(<span class="str">"*"</span>)
+      <span class="cm">// Permite qualquer header — necessário para o header Authorization</span>
+
+      .<span class="fn">maxAge</span>(<span class="nm">3600</span>);
+      <span class="cm">// Cacheia o resultado do preflight por 1 hora (reduz requisições OPTIONS)</span>
+  }
+}</pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 O que é o preflight request?</strong>
+      Antes de enviar uma requisição <code>POST</code> ou com headers customizados (como <code>Authorization</code>), o browser/app envia uma requisição <code>OPTIONS</code> perguntando se o servidor aceita aquela origem. Se o servidor não responder corretamente ao <code>OPTIONS</code>, a requisição real não é enviada. O <code>allowedMethods("OPTIONS")</code> e o <code>SecurityConfig.permitAll()</code> para <code>OPTIONS</code> são essenciais.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 11 ══════════════════════════════════ -->
+  <section id="s11">
+    <div class="section-title">
+      <div class="section-num">11</div>
+      <h2>SecurityConfig — Configuração Central</h2>
+    </div>
+
+    <p>Esta é a classe mais importante. Ela define os beans essenciais e as regras de segurança: quais rotas são públicas, quais exigem autenticação, e como o JWT se encaixa na cadeia de filtros.</p>
+
+    <div class="arquivo-label">config/SecurityConfig.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.config;
+
+<span class="an">@Configuration</span>
+<span class="an">@EnableWebSecurity</span>   <span class="cm">// ativa o Spring Security Web</span>
+<span class="kw">public class</span> <span class="fn">SecurityConfig</span> {
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> UsuarioDetailsService userDetailsService;
+  <span class="an">@Autowired</span> <span class="kw">private</span> JwtAuthFilter jwtAuthFilter;
+
+
+  <span class="cm">// ── Bean 1: PasswordEncoder ─────────────────────────────
+  // BCrypt é o algoritmo de hash recomendado para senhas.
+  // Gera um salt aleatório e produz hash diferente a cada chamada.</span>
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> PasswordEncoder <span class="fn">passwordEncoder</span>() {
+    <span class="kw">return new</span> <span class="fn">BCryptPasswordEncoder</span>();
+  }
+
+
+  <span class="cm">// ── Bean 2: AuthenticationManager ──────────────────────
+  // Orquestra a autenticação: chama o UserDetailsService
+  // e compara a senha com BCrypt.
+  // Necessário para injetar no AuthController.</span>
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> AuthenticationManager <span class="fn">authenticationManager</span>(
+      AuthenticationConfiguration config) <span class="kw">throws</span> Exception {
+    <span class="kw">return</span> config.<span class="fn">getAuthenticationManager</span>();
+  }
+
+
+  <span class="cm">// ── Bean 3: SecurityFilterChain ─────────────────────────
+  // Define TODAS as regras de segurança da API REST</span>
+  <span class="an">@Bean</span>
+  <span class="kw">public</span> SecurityFilterChain <span class="fn">securityFilterChain</span>(HttpSecurity http)
+      <span class="kw">throws</span> Exception {
+
+    http
+      <span class="cm">// 1. DESATIVA CSRF
+      //    APIs REST com JWT são stateless — sem cookies de sessão,
+      //    então o ataque CSRF não se aplica</span>
+      .<span class="fn">csrf</span>(csrf -> csrf.<span class="fn">disable</span>())
+
+      <span class="cm">// 2. CORS — usa a config do CorsConfig.java
+      //    Customizer.withDefaults() lê os mappings do WebMvcConfigurer</span>
+      .<span class="fn">cors</span>(Customizer.<span class="fn">withDefaults</span>())
+
+      <span class="cm">// 3. SESSÃO STATELESS
+      //    Instrui o Spring a NUNCA criar HttpSession
+      //    Cada requisição é autenticada pelo token JWT</span>
+      .<span class="fn">sessionManagement</span>(session -> session
+          .<span class="fn">sessionCreationPolicy</span>(SessionCreationPolicy.STATELESS)
+      )
+
+      <span class="cm">// 4. REGRAS POR ROTA (ordem importa — mais específico primeiro)</span>
+      .<span class="fn">authorizeHttpRequests</span>(auth -> auth
+
+          <span class="cm">// Libera OPTIONS para o preflight CORS</span>
+          .<span class="fn">requestMatchers</span>(HttpMethod.OPTIONS, <span class="str">"/**"</span>).<span class="fn">permitAll</span>()
+
+          <span class="cm">// Endpoints públicos de autenticação</span>
+          .<span class="fn">requestMatchers</span>(<span class="str">"/api/auth/**"</span>).<span class="fn">permitAll</span>()
+
+          <span class="cm">// Apenas ROLE_ADMIN acessa /api/admin/**</span>
+          .<span class="fn">requestMatchers</span>(<span class="str">"/api/admin/**"</span>).<span class="fn">hasRole</span>(<span class="str">"ADMIN"</span>)
+
+          <span class="cm">// Qualquer outra rota exige autenticação</span>
+          .<span class="fn">anyRequest</span>().<span class="fn">authenticated</span>()
+      )
+
+      <span class="cm">// 5. ADICIONA O FILTRO JWT
+      //    Executa ANTES do filtro padrão de usuário/senha</span>
+      .<span class="fn">addFilterBefore</span>(
+          jwtAuthFilter,
+          UsernamePasswordAuthenticationFilter.<span class="kw">class</span>
+      );
+
+    <span class="kw">return</span> http.<span class="fn">build</span>();
+  }
+}</pre></div>
+
+    <table>
+      <tr><th>Configuração</th><th>Por que é necessária</th></tr>
+      <tr><td><code>csrf.disable()</code></td><td>APIs JWT não usam cookies — sem cookies, sem CSRF</td></tr>
+      <tr><td><code>cors(withDefaults())</code></td><td>Aplica as regras CORS do <code>CorsConfig</code> ao Security</td></tr>
+      <tr><td><code>STATELESS</code></td><td>Servidor não cria nem consulta sessão HTTP — puro JWT</td></tr>
+      <tr><td><code>OPTIONS permitAll</code></td><td>Preflight CORS precisa ser liberado sem autenticação</td></tr>
+      <tr><td><code>addFilterBefore</code></td><td>JWT é validado antes do filtro padrão de user/senha</td></tr>
+    </table>
+
+    <div class="box box-erro">
+      <strong>⚠️ Ordem das regras em <code>authorizeHttpRequests</code></strong>
+      As regras são avaliadas na ordem declarada e a primeira que casar é usada. Sempre declare as mais específicas primeiro e <code>.anyRequest().authenticated()</code> por último. Colocar <code>.anyRequest()</code> no meio bloquearia todas as regras abaixo dele.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 12 ══════════════════════════════════ -->
+  <section id="s12">
+    <div class="section-title">
+      <div class="section-num">12</div>
+      <h2>DTOs — Objetos de Transferência de Dados</h2>
+    </div>
+
+    <p>DTOs (Data Transfer Objects) são classes simples que definem a estrutura do JSON que entra e sai da API. Separá-los da entidade evita expor dados internos e permite validar a entrada com anotações.</p>
+
+    <div class="arquivo-label">dto/LoginRequest.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.dto;
+
+<span class="an">@Data</span>
+<span class="an">@NoArgsConstructor</span>
+<span class="an">@AllArgsConstructor</span>
+<span class="kw">public class</span> <span class="fn">LoginRequest</span> {
+
+  <span class="an">@NotBlank</span>(<span class="at">message</span> = <span class="str">"E-mail é obrigatório"</span>)
+  <span class="an">@Email</span>(<span class="at">message</span> = <span class="str">"Formato de e-mail inválido"</span>)
+  <span class="kw">private</span> String email;
+
+  <span class="an">@NotBlank</span>(<span class="at">message</span> = <span class="str">"Senha é obrigatória"</span>)
+  <span class="kw">private</span> String senha;
+}</pre></div>
+
+    <div class="arquivo-label">dto/CadastroRequest.java</div>
+    <div class="diagrama"><pre><span class="an">@Data</span>
+<span class="an">@NoArgsConstructor</span>
+<span class="an">@AllArgsConstructor</span>
+<span class="kw">public class</span> <span class="fn">CadastroRequest</span> {
+
+  <span class="an">@NotBlank</span>(<span class="at">message</span> = <span class="str">"E-mail é obrigatório"</span>)
+  <span class="an">@Email</span>(<span class="at">message</span> = <span class="str">"Formato de e-mail inválido"</span>)
+  <span class="kw">private</span> String email;
+
+  <span class="an">@NotBlank</span>(<span class="at">message</span> = <span class="str">"Senha é obrigatória"</span>)
+  <span class="an">@Size</span>(<span class="at">min</span> = <span class="nm">6</span>, <span class="at">message</span> = <span class="str">"Senha deve ter no mínimo 6 caracteres"</span>)
+  <span class="kw">private</span> String senha;
+}</pre></div>
+
+    <div class="arquivo-label">dto/AuthResponse.java</div>
+    <div class="diagrama"><pre><span class="an">@Data</span>
+<span class="an">@NoArgsConstructor</span>
+<span class="an">@AllArgsConstructor</span>
+<span class="kw">public class</span> <span class="fn">AuthResponse</span> {
+  <span class="cm">// Estrutura do JSON retornado após login bem-sucedido:
+  // { "token": "eyJ...", "email": "user@email.com", "role": "ROLE_USER" }</span>
+
+  <span class="kw">private</span> String token;
+  <span class="kw">private</span> String email;
+  <span class="kw">private</span> String role;
+}</pre></div>
+
+    <div class="box box-dica">
+      <strong>💡 Por que separar DTOs da entidade?</strong>
+      Se você retornasse a entidade <code>Usuario</code> diretamente, o Jackson serializaria <strong>todos os campos</strong> incluindo a senha (mesmo que hashed). O DTO <code>AuthResponse</code> escolhe exatamente o que o cliente precisa receber, sem expor dados desnecessários.
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 13 ══════════════════════════════════ -->
+  <section id="s13">
+    <div class="section-title">
+      <div class="section-num">13</div>
+      <h2>AuthController — Endpoints Públicos</h2>
+    </div>
+
+    <p>O <code>AuthController</code> expõe os dois endpoints públicos: <strong>login</strong> (que retorna o JWT) e <strong>cadastro</strong> (que cria o usuário e também retorna o JWT). Ambos estão em <code>/api/auth/**</code>, liberado no SecurityConfig.</p>
+
+    <div class="arquivo-label">controller/AuthController.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.controller;
+
+<span class="an">@RestController</span>
+<span class="cm">// @RestController = @Controller + @ResponseBody
+// Todos os métodos retornam JSON automaticamente (via Jackson)</span>
+<span class="an">@RequestMapping</span>(<span class="str">"/api/auth"</span>)
+<span class="kw">public class</span> <span class="fn">AuthController</span> {
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> AuthenticationManager authManager;
+  <span class="an">@Autowired</span> <span class="kw">private</span> JwtUtil jwtUtil;
+  <span class="an">@Autowired</span> <span class="kw">private</span> UsuarioRepository usuarioRepository;
+  <span class="an">@Autowired</span> <span class="kw">private</span> PasswordEncoder passwordEncoder;
+
+
+  <span class="cm">// ── POST /api/auth/login ───────────────────────────────</span>
+  <span class="an">@PostMapping</span>(<span class="str">"/login"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">login</span>(<span class="an">@Valid</span> <span class="an">@RequestBody</span> LoginRequest req) {
+    <span class="cm">// @Valid aciona as anotações do DTO (@NotBlank, @Email)
+    // @RequestBody deserializa o JSON recebido para o DTO</span>
+    <span class="kw">try</span> {
+      <span class="cm">// 1. Delega autenticação ao AuthenticationManager
+      //    Internamente: chama loadUserByUsername → compara BCrypt</span>
+      authManager.<span class="fn">authenticate</span>(
+          <span class="kw">new</span> <span class="fn">UsernamePasswordAuthenticationToken</span>(
+              req.<span class="fn">getEmail</span>(), req.<span class="fn">getSenha</span>()
+          )
+      );
+
+      <span class="cm">// 2. Se chegou aqui, credenciais estão corretas — busca o usuário</span>
+      Usuario usuario = usuarioRepository
+          .<span class="fn">findByEmail</span>(req.<span class="fn">getEmail</span>())
+          .<span class="fn">orElseThrow</span>();
+
+      <span class="cm">// 3. Gera o JWT com o email como subject</span>
+      String token = jwtUtil.<span class="fn">generateToken</span>(req.<span class="fn">getEmail</span>());
+
+      <span class="cm">// 4. Devolve token + dados do usuário (sem a senha)</span>
+      <span class="kw">return</span> ResponseEntity.<span class="fn">ok</span>(
+          <span class="kw">new</span> <span class="fn">AuthResponse</span>(token, usuario.<span class="fn">getEmail</span>(), usuario.<span class="fn">getRole</span>())
+      );
+
+    } <span class="kw">catch</span> (BadCredentialsException e) {
+      <span class="cm">// AuthenticationManager lança BadCredentialsException
+      // quando email não existe ou senha não bate</span>
+      <span class="kw">return</span> ResponseEntity
+          .<span class="fn">status</span>(HttpStatus.UNAUTHORIZED)
+          .<span class="fn">body</span>(Map.<span class="fn">of</span>(<span class="str">"erro"</span>, <span class="str">"E-mail ou senha inválidos"</span>));
+    }
+  }
+
+
+  <span class="cm">// ── POST /api/auth/cadastro ───────────────────────────</span>
+  <span class="an">@PostMapping</span>(<span class="str">"/cadastro"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">cadastro</span>(<span class="an">@Valid</span> <span class="an">@RequestBody</span> CadastroRequest req) {
+
+    <span class="cm">// 1. Verifica se o email já está cadastrado</span>
+    <span class="kw">if</span> (usuarioRepository.<span class="fn">existsByEmail</span>(req.<span class="fn">getEmail</span>())) {
+      <span class="kw">return</span> ResponseEntity
+          .<span class="fn">status</span>(HttpStatus.CONFLICT)          <span class="cm">// HTTP 409</span>
+          .<span class="fn">body</span>(Map.<span class="fn">of</span>(<span class="str">"erro"</span>, <span class="str">"E-mail já cadastrado"</span>));
+    }
+
+    <span class="cm">// 2. Cria e persiste o novo usuário</span>
+    Usuario novo = <span class="kw">new</span> <span class="fn">Usuario</span>();
+    novo.<span class="fn">setEmail</span>(req.<span class="fn">getEmail</span>());
+    novo.<span class="fn">setSenha</span>(passwordEncoder.<span class="fn">encode</span>(req.<span class="fn">getSenha</span>())); <span class="cm">// ← SEMPRE encodar!</span>
+    novo.<span class="fn">setRole</span>(<span class="str">"ROLE_USER"</span>);
+    usuarioRepository.<span class="fn">save</span>(novo);
+
+    <span class="cm">// 3. Gera token e retorna (login automático após cadastro)</span>
+    String token = jwtUtil.<span class="fn">generateToken</span>(req.<span class="fn">getEmail</span>());
+    <span class="kw">return</span> ResponseEntity
+        .<span class="fn">status</span>(HttpStatus.CREATED)             <span class="cm">// HTTP 201</span>
+        .<span class="fn">body</span>(<span class="kw">new</span> <span class="fn">AuthResponse</span>(token, novo.<span class="fn">getEmail</span>(), novo.<span class="fn">getRole</span>()));
+  }
+}</pre></div>
+
+    <table>
+      <tr><th>Endpoint</th><th>Body de entrada</th><th>Resposta sucesso</th><th>Resposta erro</th></tr>
+      <tr><td><code>POST /api/auth/login</code></td><td><code>{"email","senha"}</code></td><td><code>200 + {"token","email","role"}</code></td><td><code>401 + {"erro":"..."}</code></td></tr>
+      <tr><td><code>POST /api/auth/cadastro</code></td><td><code>{"email","senha"}</code></td><td><code>201 + {"token","email","role"}</code></td><td><code>409 + {"erro":"..."}</code></td></tr>
+    </table>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 14 ══════════════════════════════════ -->
+  <section id="s14">
+    <div class="section-title">
+      <div class="section-num">14</div>
+      <h2>UsuarioController — Endpoints Protegidos</h2>
+    </div>
+
+    <p>Estes endpoints só são acessíveis com um token JWT válido no header. O Spring Security intercepta qualquer requisição sem token ou com token inválido e retorna 401 antes de chegar ao Controller.</p>
+
+    <div class="arquivo-label">controller/UsuarioController.java</div>
+    <div class="diagrama"><pre><span class="kw">package</span> com.exemplo.sistemalogin.controller;
+
+<span class="an">@RestController</span>
+<span class="an">@RequestMapping</span>(<span class="str">"/api"</span>)
+<span class="kw">public class</span> <span class="fn">UsuarioController</span> {
+
+  <span class="an">@Autowired</span> <span class="kw">private</span> UsuarioRepository usuarioRepository;
+
+
+  <span class="cm">// ── GET /api/home ──────────────────────────────────────
+  // Acessível por qualquer usuário autenticado (ROLE_USER ou ROLE_ADMIN)
+  // Authentication é injetado automaticamente pelo Spring com os dados
+  // do usuário logado (preenchido pelo JwtAuthFilter)</span>
+  <span class="an">@GetMapping</span>(<span class="str">"/home"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">home</span>(Authentication auth) {
+    <span class="kw">return</span> ResponseEntity.<span class="fn">ok</span>(Map.<span class="fn">of</span>(
+        <span class="str">"mensagem"</span>, <span class="str">"Bem-vindo à área protegida!"</span>,
+        <span class="str">"email"</span>,    auth.<span class="fn">getName</span>(),          <span class="cm">// email do usuário logado</span>
+        <span class="str">"roles"</span>,    auth.<span class="fn">getAuthorities</span>()     <span class="cm">// lista de roles</span>
+    ));
+  }
+
+
+  <span class="cm">// ── GET /api/perfil ────────────────────────────────────
+  // Retorna os dados do usuário logado buscando no banco</span>
+  <span class="an">@GetMapping</span>(<span class="str">"/perfil"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">perfil</span>(Authentication auth) {
+    Usuario usuario = usuarioRepository
+        .<span class="fn">findByEmail</span>(auth.<span class="fn">getName</span>())
+        .<span class="fn">orElseThrow</span>(() -> <span class="kw">new</span> <span class="fn">RuntimeException</span>(<span class="str">"Usuário não encontrado"</span>));
+
+    <span class="cm">// Retorna apenas os campos necessários — sem a senha!</span>
+    <span class="kw">return</span> ResponseEntity.<span class="fn">ok</span>(Map.<span class="fn">of</span>(
+        <span class="str">"id"</span>,    usuario.<span class="fn">getId</span>(),
+        <span class="str">"email"</span>, usuario.<span class="fn">getEmail</span>(),
+        <span class="str">"role"</span>,  usuario.<span class="fn">getRole</span>()
+    ));
+  }
+
+
+  <span class="cm">// ── GET /api/admin/usuarios ────────────────────────────
+  // APENAS ROLE_ADMIN — definido no SecurityConfig com .hasRole("ADMIN")</span>
+  <span class="an">@GetMapping</span>(<span class="str">"/admin/usuarios"</span>)
+  <span class="kw">public</span> ResponseEntity&lt;?&gt; <span class="fn">listarUsuarios</span>() {
+    <span class="kw">var</span> lista = usuarioRepository.<span class="fn">findAll</span>()
+        .<span class="fn">stream</span>()
+        .<span class="fn">map</span>(u -> Map.<span class="fn">of</span>(
+            <span class="str">"id"</span>,    u.<span class="fn">getId</span>(),
+            <span class="str">"email"</span>, u.<span class="fn">getEmail</span>(),
+            <span class="str">"role"</span>,  u.<span class="fn">getRole</span>()
+        ))
+        .<span class="fn">toList</span>();
+    <span class="kw">return</span> ResponseEntity.<span class="fn">ok</span>(lista);
+  }
+}</pre></div>
+
+    <div class="box box-info">
+      <strong>✅ Testando com Postman antes do React Native</strong>
+      <ul>
+        <li><strong>Login:</strong> POST <code>http://localhost:8080/api/auth/login</code> → body JSON → copie o <code>token</code></li>
+        <li><strong>Home:</strong> GET <code>http://localhost:8080/api/home</code> → Header: <code>Authorization: Bearer &lt;token&gt;</code></li>
+        <li><strong>Sem token:</strong> GET <code>/api/home</code> sem header → deve retornar <code>403 Forbidden</code></li>
+        <li><strong>Admin:</strong> GET <code>/api/admin/usuarios</code> com token ROLE_USER → deve retornar <code>403</code></li>
+      </ul>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 15 ══════════════════════════════════ -->
+  <section id="s15">
+    <div class="section-title">
+      <div class="section-num">15</div>
+      <h2>Fluxo Completo de Autenticação</h2>
+    </div>
+
+    <p>O que acontece internamente, classe por classe, entre o JSON recebido e a resposta enviada.</p>
+
+    <h3>Fluxo do Login (POST /api/auth/login)</h3>
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Request chega ao JwtAuthFilter</h4>
+          <p>Não há header <code>Authorization</code> no login. O filtro passa adiante sem autenticar.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>SecurityConfig libera a rota</h4>
+          <p><code>/api/auth/**</code> está em <code>.permitAll()</code>. A requisição chega ao <code>AuthController</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>AuthController chama AuthenticationManager</h4>
+          <p>Cria um <code>UsernamePasswordAuthenticationToken</code> com email e senha e chama <code>authManager.authenticate()</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>DaoAuthenticationProvider autentica</h4>
+          <p>Chama <code>loadUserByUsername(email)</code> → busca no banco → compara a senha com <code>BCryptPasswordEncoder.matches()</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>JwtUtil gera o token</h4>
+          <p>Se a autenticação passou, <code>jwtUtil.generateToken(email)</code> cria um JWT assinado com expiração de 24h.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">6</div>
+        <div class="processo-body">
+          <h4>Response com o token</h4>
+          <p>O controller retorna HTTP 200 com <code>{"token": "eyJ...", "email": "...", "role": "ROLE_USER"}</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <h3>Fluxo de Requisição Protegida (GET /api/home)</h3>
+    <div class="processo">
+      <div class="processo-item">
+        <div class="processo-num">1</div>
+        <div class="processo-body">
+          <h4>Request com header Authorization</h4>
+          <p>App envia <code>Authorization: Bearer eyJ...</code>. O <code>JwtAuthFilter</code> intercepta.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">2</div>
+        <div class="processo-body">
+          <h4>Filtro extrai e valida o token</h4>
+          <p><code>jwtUtil.extractEmail(token)</code> → extrai o email. <code>jwtUtil.isValid()</code> → verifica assinatura e expiração.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">3</div>
+        <div class="processo-body">
+          <h4>Usuário carregado e autenticado</h4>
+          <p><code>loadUserByUsername(email)</code> → carrega do banco. O filtro registra a autenticação no <code>SecurityContextHolder</code>.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">4</div>
+        <div class="processo-body">
+          <h4>SecurityConfig verifica autorização</h4>
+          <p>O usuário está autenticado e <code>.anyRequest().authenticated()</code> permite o acesso.</p>
+        </div>
+      </div>
+      <div class="processo-item">
+        <div class="processo-num">5</div>
+        <div class="processo-body">
+          <h4>Controller processa e responde</h4>
+          <p><code>UsuarioController.home(auth)</code> é chamado com o objeto <code>Authentication</code> preenchido. Retorna JSON com os dados.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ SEÇÃO 16 ══════════════════════════════════ -->
+  <section id="s16">
+    <div class="section-title">
+      <div class="section-num">16</div>
+      <h2>Erros Comuns e Como Resolver</h2>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 1</div>
+      <h4>io.jsonwebtoken.security.WeakKeyException</h4>
+      <p><strong>Causa:</strong> O valor de <code>jwt.secret</code> no <code>application.properties</code> é muito curto. O algoritmo HS256 exige no mínimo 256 bits (32 bytes após decodificação Base64).</p>
+      <p><strong>Solução:</strong> Gere uma chave adequada com <code>openssl rand -base64 32</code> e substitua o valor. Uma string como <code>"minhachave"</code> tem apenas ~80 bits — muito fraca.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 2</div>
+      <h4>There is no PasswordEncoder mapped for the id "null"</h4>
+      <p><strong>Causa:</strong> A senha no banco foi salva em texto puro (sem BCrypt), ou o bean <code>PasswordEncoder</code> não existe no <code>SecurityConfig</code>.</p>
+      <p><strong>Solução:</strong> Garanta que o bean <code>BCryptPasswordEncoder</code> está declarado e que o cadastro usa <code>passwordEncoder.encode(senha)</code> antes de salvar. Se o banco tem senhas antigas em texto puro, delete os registros e cadastre novamente.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 3</div>
+      <h4>403 Forbidden mesmo com token válido</h4>
+      <p><strong>Causa 1:</strong> O CORS não está configurado corretamente e o preflight <code>OPTIONS</code> está sendo bloqueado.</p>
+      <p><strong>Causa 2:</strong> A rota está restrita a <code>ROLE_ADMIN</code> e o usuário tem <code>ROLE_USER</code>.</p>
+      <p><strong>Causa 3:</strong> O <code>JwtAuthFilter</code> não está sendo registrado na cadeia (verifique o <code>addFilterBefore</code> no SecurityConfig).</p>
+      <p><strong>Solução:</strong> Adicione <code>.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()</code> como primeira regra. Verifique os logs do Spring com <code>logging.level.org.springframework.security=DEBUG</code>.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 4</div>
+      <h4>401 Unauthorized no cadastro ou login</h4>
+      <p><strong>Causa:</strong> A rota <code>/api/auth/**</code> não está liberada no SecurityConfig, ou o mapeamento está errado (ex: <code>/auth/**</code> sem o <code>/api</code>).</p>
+      <p><strong>Solução:</strong> Confirme que o <code>@RequestMapping</code> do controller é <code>/api/auth</code> e que o SecurityConfig libera exatamente <code>/api/auth/**</code> (com dois asteriscos).</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 5</div>
+      <h4>HttpMessageNotReadableException — campo null no DTO</h4>
+      <p><strong>Causa:</strong> O JSON recebido tem o campo com nome diferente do esperado (ex: o app envia <code>"password"</code> mas o DTO espera <code>"senha"</code>).</p>
+      <p><strong>Solução:</strong> Alinhe os nomes dos campos entre o React Native e os DTOs Java. Alternativamente, use <code>@JsonProperty("password")</code> no campo do DTO para aceitar nomes diferentes.</p>
+    </div>
+
+    <div class="exemplo-real">
+      <div class="label">❌ Erro 6</div>
+      <h4>Circular dependency between JwtAuthFilter, SecurityConfig e UsuarioDetailsService</h4>
+      <p><strong>Causa:</strong> O Spring detecta dependência circular ao tentar construir os beans.</p>
+      <p><strong>Solução:</strong> Adicione <code>@Lazy</code> na injeção do <code>UsuarioDetailsService</code> dentro do <code>JwtAuthFilter</code>, ou separe o <code>PasswordEncoder</code> para uma classe de configuração independente.</p>
+    </div>
+
+    <hr class="divisor"/>
+
+    <div class="box box-info">
+      <strong>✅ Checklist de validação — backend funcionando?</strong>
+      <ul>
+        <li>Spring Boot inicia sem erros no console</li>
+        <li>Tabela <code>usuarios</code> criada automaticamente no MySQL</li>
+        <li>POST <code>/api/auth/cadastro</code> → HTTP 201 + JSON com token</li>
+        <li>POST <code>/api/auth/login</code> credenciais corretas → HTTP 200 + JSON com token</li>
+        <li>POST <code>/api/auth/login</code> credenciais erradas → HTTP 401</li>
+        <li>GET <code>/api/home</code> sem token → HTTP 403</li>
+        <li>GET <code>/api/home</code> com token válido no header → HTTP 200</li>
+        <li>GET <code>/api/admin/usuarios</code> com ROLE_USER → HTTP 403</li>
+        <li>Senha no banco começa com <code>$2a$</code> (hash BCrypt)</li>
+      </ul>
+    </div>
+
+    <div class="box box-dica">
+      <strong>📁 Resumo de todos os arquivos criados</strong>
+      <ul>
+        <li><code>model/Usuario.java</code> — @Entity com email, senha (BCrypt) e role</li>
+        <li><code>repository/UsuarioRepository.java</code> — findByEmail, existsByEmail</li>
+        <li><code>service/UsuarioDetailsService.java</code> — implements UserDetailsService</li>
+        <li><code>security/JwtUtil.java</code> — generateToken, extractEmail, isValid</li>
+        <li><code>security/JwtAuthFilter.java</code> — extends OncePerRequestFilter</li>
+        <li><code>config/CorsConfig.java</code> — implements WebMvcConfigurer</li>
+        <li><code>config/SecurityConfig.java</code> — 3 beans + SecurityFilterChain stateless</li>
+        <li><code>dto/LoginRequest.java</code> · <code>CadastroRequest.java</code> · <code>AuthResponse.java</code></li>
+        <li><code>controller/AuthController.java</code> — POST /login e POST /cadastro</li>
+        <li><code>controller/UsuarioController.java</code> — GET /home, /perfil, /admin/usuarios</li>
+        <li><code>resources/application.properties</code> — banco, JPA, jwt.secret, jwt.expiration</li>
+      </ul>
+    </div>
+
+    <div class="rodape">
+      <p>Apostila — Spring Boot Backend com Spring Security e JWT &nbsp;|&nbsp; Java 17 · ADS</p>
+      <p>Material didático para fins acadêmicos — Programação Web 1</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const sections = document.querySelectorAll('section[id]');
+  const links    = document.querySelectorAll('.sidebar nav a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('ativo'));
+        const ativo = document.querySelector(`.sidebar nav a[href="#${entry.target.id}"]`);
+        if (ativo) ativo.classList.add('ativo');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+<script>
+  const themeToggle = document.getElementById('themeToggle');
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    themeToggle.textContent = dark ? '☀️' : '🌙';
+    themeToggle.title = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+    document.documentElement.style.background = '';
+  }
+  applyTheme(localStorage.getItem('theme') === 'dark');
+  themeToggle.addEventListener('click', () => {
+    const isDark = document.body.classList.contains('dark');
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    applyTheme(!isDark);
+  });
+</script>
+
+</body>
+</html>
