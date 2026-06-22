@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atividade — Caça aos Erros · Sistema Escolar · Java + Spring Boot · ADS</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --green-900: #4a0a14;
+      --green-800: #6b0f1a;
+      --green-700: #9b1c2e;
+      --green-600: #be123c;
+      --green-500: #e11d48;
+      --green-400: #fb7185;
+      --green-300: #fda4af;
+      --green-200: #fecdd3;
+      --green-100: #ffe4e6;
+      --green-50:  #fff1f2;
+
+      --text: #111827;
+      --text-secondary: #374151;
+      --text-muted: #6b7280;
+      --text-light: #9ca3af;
+      --border: #e5e7eb;
+      --border-med: #d1d5db;
+      --bg: #ffffff;
+      --bg-soft: #f9fafb;
+      --bg-code: #f3f4f6;
+
+      --sidebar-w: 268px;
+      --font: 'Inter', sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 15px; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      position: fixed; top: 0; left: 0;
+      width: var(--sidebar-w); height: 100vh;
+      background: var(--bg); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden; z-index: 50;
+      transition: transform 0.25s ease;
+    }
+    #sidebar.hidden { transform: translateX(-100%); }
+
+    .sidebar-logo {
+      padding: 24px 24px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-icon {
+      width: 34px; height: 34px; background: var(--green-600); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+    }
+    .logo-text { font-size: 0.92rem; font-weight: 700; color: var(--green-700); line-height: 1.2; }
+    .logo-sub  { font-size: 0.72rem; font-weight: 400; color: var(--text-muted); }
+
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: 16px 0; }
+    .nav-group-label {
+      padding: 8px 24px 4px; font-size: 0.65rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-light);
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 24px;
+      font-size: 0.82rem; color: var(--text-muted); text-decoration: none;
+      border-left: 2px solid transparent; transition: all 0.15s; cursor: pointer;
+    }
+    .nav-item:hover { background: var(--green-50); color: var(--green-700); border-left-color: var(--green-300); }
+    .nav-item.active { background: var(--green-50); color: var(--green-700); font-weight: 600; border-left-color: var(--green-600); }
+    .nav-num { font-family: var(--mono); font-size: 0.68rem; color: var(--text-light); min-width: 18px; }
+
+    .sidebar-footer {
+      padding: 16px 24px; border-top: 1px solid var(--border);
+      font-size: 0.75rem; color: var(--text-light);
+    }
+
+    /* ── SIDEBAR TOGGLE ── */
+    #sidebar-toggle {
+      position: fixed; top: 50%; left: var(--sidebar-w);
+      transform: translateY(-50%) translateX(-50%);
+      z-index: 60; width: 20px; height: 48px;
+      background: var(--green-600); border: none; border-radius: 0 6px 6px 0;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: left 0.25s ease, background 0.15s;
+      color: #fff; font-size: 0.65rem;
+    }
+    #sidebar-toggle:hover { background: var(--green-700); }
+    #sidebar-toggle.hidden { left: 0; transform: translateY(-50%) translateX(0); }
+
+    /* ── MAIN ── */
+    #main { margin-left: var(--sidebar-w); min-height: 100vh; transition: margin-left 0.25s ease; }
+    #main.expanded { margin-left: 0; }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 14px 48px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .topbar-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; font-weight: 600; color: var(--green-700);
+      background: var(--green-50); border: 1px solid var(--green-200);
+      padding: 5px 12px; border-radius: 7px; text-decoration: none;
+      transition: background .15s, color .15s; flex-shrink: 0;
+    }
+    .topbar-back:hover { background: var(--green-100); color: var(--green-800); }
+    .topbar-title { font-size: 0.88rem; font-weight: 600; color: var(--text-secondary); }
+    .topbar-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+      background: var(--green-100); color: var(--green-700); border: 1px solid var(--green-200);
+      font-family: var(--mono);
+    }
+
+    /* ── CONTENT ── */
+    .content { max-width: 820px; margin: 0 auto; padding: 56px 48px 120px; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 48px; padding-bottom: 36px; border-bottom: 1px solid var(--border); }
+    .page-header .eyebrow {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--green-600); margin-bottom: 12px;
+    }
+    .page-header h1 {
+      font-size: 2.2rem; font-weight: 700; letter-spacing: -0.025em;
+      color: var(--text); line-height: 1.2; margin-bottom: 14px;
+    }
+    .page-header p { font-size: 1rem; color: var(--text-muted); max-width: 580px; margin-bottom: 24px; line-height: 1.7; }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.72rem; font-weight: 600; padding: 4px 12px; border-radius: 6px;
+      background: var(--bg-soft); border: 1px solid var(--border); color: var(--text-muted); font-family: var(--mono);
+    }
+
+    /* ── STORY BOX ── */
+    .story-box {
+      background: var(--green-50); border: 1px solid var(--green-200);
+      border-left: 4px solid var(--green-500); border-radius: 10px;
+      padding: 24px 28px; margin-bottom: 48px;
+    }
+    .story-box .story-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--green-600); margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .story-box h3 { font-size: 1.05rem; font-weight: 700; color: var(--green-800); margin-bottom: 10px; }
+    .story-box p { font-size: 0.92rem; color: var(--green-900); line-height: 1.7; margin-bottom: 8px; }
+    .story-box p:last-child { margin-bottom: 0; }
+
+    /* ── CLASS CARD ── */
+    .class-card {
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      margin-bottom: 36px; scroll-margin-top: 80px; transition: box-shadow 0.2s;
+    }
+    .class-card:hover { box-shadow: 0 4px 20px rgba(22,163,74,0.08); }
+    .class-header {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: 22px 26px 18px; border-bottom: 1px solid var(--border); background: var(--bg-soft);
+    }
+    .class-header-left { display: flex; align-items: flex-start; gap: 14px; }
+    .class-icon { font-size: 1.6rem; line-height: 1; padding-top: 2px; flex-shrink: 0; }
+    .class-title-block h3 { font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 4px; line-height: 1.3; }
+    .class-title-block .class-subtitle { font-size: 0.8rem; color: var(--text-muted); font-family: var(--mono); }
+    .class-type-badge {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 4px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+    }
+    .type-entity  { background: var(--green-100); color: var(--green-700); border: 1px solid var(--green-300); }
+    .type-ctrl    { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .type-dto     { background: #faf5ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+    .type-repo    { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+
+    .class-body { padding: 24px 26px; }
+    .class-body > p { font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.7; }
+
+    /* ── SEÇÕES INTERNAS ── */
+    .section-label {
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .section-label::before {
+      content: ''; width: 3px; height: 12px; background: var(--green-500); border-radius: 2px;
+    }
+
+    /* ── ATRIBUTOS / MÉTODOS ── */
+    .attr-list { margin: 0 0 24px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .attr-list li {
+      display: flex; align-items: flex-start; gap: 10px; font-size: 0.88rem;
+      color: var(--text-secondary); padding: 10px 14px; background: var(--bg-soft);
+      border: 1px solid var(--border); border-radius: 7px;
+    }
+    .attr-list li code {
+      font-family: var(--mono); font-size: 0.82em; background: var(--bg-code);
+      border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px;
+      color: var(--green-700); white-space: nowrap; flex-shrink: 0;
+    }
+    .attr-list li .attr-desc { color: var(--text-muted); font-size: 0.83rem; }
+
+    /* ── CALLOUT ── */
+    .callout {
+      display: flex; gap: 12px; padding: 14px 18px; border-radius: 8px;
+      margin: 16px 0; font-size: 0.88rem; line-height: 1.6;
+    }
+    .callout-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .callout.tip  { background: var(--green-50); border: 1px solid var(--green-200); color: var(--green-800); }
+    .callout.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .callout.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .callout.bug  { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
+    .callout strong {
+      display: block; font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px;
+    }
+
+    code.inline {
+      font-family: var(--mono); font-size: 0.82em; background: var(--bg-code);
+      border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; color: var(--green-700);
+    }
+
+    /* ── CLASS FOOTER ── */
+    .class-footer {
+      padding: 14px 26px; border-top: 1px solid var(--border); background: var(--bg-soft);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .concept-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .concept-tag {
+      font-size: 0.68rem; font-weight: 600; font-family: var(--mono);
+      padding: 3px 9px; border-radius: 4px; background: var(--green-100);
+      color: var(--green-700); border: 1px solid var(--green-200);
+    }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 16px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    thead { background: var(--bg-soft); }
+    th { padding: 10px 14px; text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); border-bottom: 1px solid var(--border); font-weight: 600; }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: 0.85rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--green-50); }
+    td:first-child { color: var(--green-700); font-weight: 600; }
+    .pts-total td { background: var(--green-50) !important; font-weight: 700; color: var(--green-800) !important; }
+
+    /* ── ENTREGA GITHUB ── */
+    .entrega-card { background: #0d1117; border: 1px solid #30363d; border-radius: 12px; overflow: hidden; margin-bottom: 36px; }
+    .entrega-header { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 1px solid #30363d; background: #161b22; }
+    .entrega-header .gh-icon { width: 32px; height: 32px; background: #f0f6ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .entrega-header strong { font-size: 0.95rem; font-weight: 700; color: #e6edf3; }
+    .entrega-header span { font-size: 0.78rem; color: #8b949e; }
+    .entrega-body { padding: 20px 24px; }
+    /* ── FILE TREE (novo layout em grid) ── */
+    .ftree { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+    .ftree-root { padding: 12px 16px; background: #161b22; border-bottom: 1px solid #30363d; font-family: var(--mono); font-size: 0.8rem; color: #79c0ff; font-weight: 600; }
+    .ftree-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1px; background: #30363d; }
+    .ftree-group { background: #0d1117; padding: 14px 16px; }
+    .ftree-group-title { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: #79c0ff; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .ftree-group-title::before { content: '📁'; font-size: 0.8rem; }
+    .ftree-file { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 0.77rem; color: #a5d6ff; padding: 4px 0; border-bottom: 1px solid #1c2128; }
+    .ftree-file:last-child { border-bottom: none; }
+    .ftree-file.is-bug { color: #ff7b72; }
+    .ftree-file .f-icon { font-size: 0.7rem; flex-shrink: 0; }
+    .ftree-file .f-note { font-size: 0.68rem; color: #8b949e; margin-left: auto; white-space: nowrap; }
+    .ftree-file .f-bug-tag { font-size: 0.62rem; font-weight: 700; background: #3d0a0a; color: #ff7b72; border: 1px solid #7f1d1d; padding: 1px 5px; border-radius: 3px; margin-left: auto; white-space: nowrap; }
+    .ftree-single { background: #0d1117; padding: 10px 16px; border-top: 1px solid #30363d; font-family: var(--mono); font-size: 0.77rem; color: #ff7b72; display: flex; align-items: center; gap: 8px; }
+    .ftree-single .f-bug-tag { font-size: 0.62rem; font-weight: 700; background: #3d0a0a; color: #ff7b72; border: 1px solid #7f1d1d; padding: 1px 5px; border-radius: 3px; }
+    /* legado não usado */
+    .file-tree { display: none; }
+    .readme-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .readme-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; color: #e6edf3; padding: 8px 12px; background: #161b22; border: 1px solid #30363d; border-radius: 7px; }
+    .readme-list li::before { content: '→'; color: #3fb950; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── AVISO INICIAL ── */
+    .aviso-card { background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: 10px; padding: 24px 28px; margin-bottom: 36px; }
+    .aviso-card .aviso-header { font-size: 1rem; font-weight: 700; color: #92400e; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+    .aviso-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; color: #78350f; line-height: 1.6; padding: 8px 0; border-bottom: 1px solid #fde68a; }
+    .aviso-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .aviso-item .aviso-check { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .aviso-item strong { color: #92400e; }
+    .aviso-footer { margin-top: 16px; font-size: 0.88rem; color: #92400e; font-style: italic; }
+
+    /* ── BUG COUNTER ── */
+    .bug-counter {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #fff1f2; border: 1px solid #fecdd3;
+      border-radius: 8px; padding: 10px 16px; margin-bottom: 20px;
+      font-size: 0.88rem; color: #9f1239; font-weight: 600;
+    }
+    .bug-counter .count { font-family: var(--mono); font-size: 1.5rem; font-weight: 700; color: #e11d48; line-height: 1; }
+
+    /* ── PROGRESS ── */
+    #progress { position: fixed; top: 0; left: 0; height: 2px; background: linear-gradient(90deg, var(--green-500), var(--green-400)); z-index: 100; width: 0%; transition: width 0.1s; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-med); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--green-300); }
+
+    @media (max-width: 860px) {
+      #sidebar { display: none; }
+      #main { margin-left: 0; }
+      .content { padding: 32px 20px 80px; }
+      .topbar { padding: 12px 20px; }
+    }
+
+    /* ── DARK MODE ── */
+    body.dark {
+      --bg: #1f0d10; --bg-soft: #2a1018; --bg-code: #2a1520;
+      --text: #fff1f2; --text-secondary: #ffe4e6; --text-muted: #94a3b8; --text-light: #7a4b52;
+      --border: #3d1e24; --border-med: #4d2530;
+    }
+    body.dark #sidebar { background: #180a0e; }
+    body.dark .topbar { background: rgba(24,10,14,.92); }
+    body.dark .sidebar-logo, body.dark .sidebar-footer { border-color: var(--border); }
+    body.dark .class-card { background: #112018; }
+    body.dark .aviso-card { background: #1c1400; border-color: #713f12; border-left-color: #f59e0b; }
+    body.dark .aviso-card .aviso-header, body.dark .aviso-item, body.dark .aviso-item strong { color: #fde68a; }
+    body.dark .aviso-item { border-bottom-color: #713f12; }
+    body.dark .aviso-footer { color: #fde68a; }
+
+    .theme-toggle {
+      width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-soft); font-size: 15px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, border-color .15s; flex-shrink: 0; line-height: 1;
+    }
+    .theme-toggle:hover { background: var(--green-100); border-color: var(--green-300); }
+
+    /* ── STEPS ── */
+    .steps { margin: 0 0 24px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .steps li {
+      display: flex; align-items: flex-start; gap: 14px; font-size: 0.9rem;
+      color: var(--text-secondary); padding: 14px 16px; background: var(--bg-soft);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .step-num {
+      min-width: 26px; height: 26px; background: var(--green-600); color: #fff;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+  </style>
+  <script>if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');</script>
+</head>
+
+<body>
+
+  <div id="progress"></div>
+  <button id="sidebar-toggle" title="Esconder/mostrar menu lateral">‹</button>
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🏫</div>
+      <div>
+        <div class="logo-text">Atividade — Spring Boot</div>
+        <div class="logo-sub">Ciclo Avaliativo · ADS</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-group-label">Visão geral</div>
+      <a class="nav-item active" href="#objetivo"><span class="nav-num">🎯</span> Objetivo</a>
+      <a class="nav-item" href="#contexto"><span class="nav-num">🏫</span> Sistema escolar</a>
+      <a class="nav-item" href="#estrutura"><span class="nav-num">🗂️</span> Estrutura do projeto</a>
+      <a class="nav-item" href="#como-executar"><span class="nav-num">▶️</span> Como executar</a>
+
+      <div class="nav-group-label">Entidades</div>
+      <a class="nav-item" href="#professor"><span class="nav-num">👨‍🏫</span> Professor</a>
+      <a class="nav-item" href="#aluno"><span class="nav-num">🎒</span> Aluno</a>
+      <a class="nav-item" href="#matricula"><span class="nav-num">📋</span> Matrícula</a>
+
+      <div class="nav-group-label">Avaliação</div>
+      <a class="nav-item" href="#criterios"><span class="nav-num">🍪</span> Critérios</a>
+      <a class="nav-item" href="#entrega"><span class="nav-num">📁</span> Entrega no GitHub</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div style="margin-bottom:6px; font-weight:600; color:var(--text-muted);">Tecnologias</div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div style="font-size:0.72rem;">☕ Java 17</div>
+        <div style="font-size:0.72rem;">🍃 Spring Boot</div>
+        <div style="font-size:0.72rem;">🗄️ H2 Database</div>
+        
+        <div style="font-size:0.72rem;">📦 Maven (pom.xml)</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ═══ -->
+  <div id="main">
+
+    <div class="topbar">
+      <a class="topbar-back" href="../index.html">← Início</a>
+      <span class="topbar-title">Atividade — Caça aos Erros · Sistema Escolar · Spring Boot</span>
+      <div class="topbar-tags">
+        <span class="chip">Java 17</span>
+        <span class="chip">Spring Boot</span>
+        <span class="chip">ADS</span>
+        <span class="chip">100 pts</span>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Alternar modo claro/escuro">🌙</button>
+    </div>
+
+    <div class="content">
+
+      <!-- PAGE HEADER -->
+      <div class="page-header">
+        <div class="eyebrow">Programação para Internet · Ciclo Avaliativo</div>
+        <h1>Caça aos Erros —<br>Sistema Escolar de Cadastro</h1>
+        <p>Um projeto Spring Boot com <strong>8 erros escondidos</strong> pelo código. Sua missão é encontrá-los, corrigi-los e entregar o sistema funcionando corretamente.</p>
+        <div class="badge-row">
+          <span class="badge">Java 17</span>
+          <span class="badge">Spring Boot</span>
+          <span class="badge">Maven · pom.xml</span>
+
+          <span class="badge">H2 Database</span>
+          <span class="badge">Entrega via GitHub</span>
+          <span class="badge">100 pts</span>
+        </div>
+      </div>
+
+      <!-- AVISO INICIAL -->
+      <div class="aviso-card">
+        <div class="aviso-header">👋 Hora de colocar a mão no código! 🔍</div>
+
+        <div class="aviso-item">
+          <span class="aviso-check">✅</span>
+          <span><strong>Prazo:</strong> você tem até <strong>29/06/2026, às 23:00</strong> para entregar a avaliação. Não deixe pra última hora! ⏰</span>
+        </div>
+        <div class="aviso-item">
+          <span class="aviso-check">✅</span>
+          <span><strong>8 erros para encontrar:</strong> o projeto está com erros distribuídos em diferentes camadas — <code style="background:#fef3c7; padding:1px 5px; border-radius:3px; font-family:monospace; font-size:0.85em;">pom.xml</code>, entidades, controllers e repositórios.</span>
+        </div>
+        <div class="aviso-item">
+          <span class="aviso-check">✅</span>
+          <span><strong>O projeto precisa funcionar:</strong> todos os endpoints devem responder corretamente após as correções.</span>
+        </div>
+        <div class="aviso-item">
+          <span class="aviso-check">✅</span>
+          <span><strong>Entrega no GitHub:</strong> suba o projeto corrigido em um repositório público com um README explicando cada erro encontrado e como foi corrigido.</span>
+        </div>
+        <div class="aviso-item">
+          <span class="aviso-check">✅</span>
+          <span><strong>Envie o link:</strong> poste o link do repositório no link da atividade para que eu possa avaliar. 🔗</span>
+        </div>
+        <div class="aviso-item">
+          <span class="aviso-check">✅</span>
+          <span><strong>Leia com calma:</strong> percorra cada arquivo com atenção. Os erros estão espalhados — alguns quebram na compilação, outros só aparecem em tempo de execução. 🔎</span>
+        </div>
+
+        <div class="aviso-footer">Lembre-se: os erros foram introduzidos intencionalmente. Nenhum arquivo do projeto é "obviamente errado" — todos parecem razoáveis à primeira vista. Leia, teste e questione cada linha.</div>
+      </div>
+
+      <!-- OBJETIVO -->
+      <section id="objetivo" style="scroll-margin-top:80px; margin-bottom:48px;">
+        <div class="story-box">
+          <div class="story-label">🎯 Objetivo da atividade</div>
+          <h3>O que você vai fazer?</h3>
+          <p>Você receberá um projeto Java + Spring Boot de um <strong>Sistema Escolar de Cadastro</strong>. O projeto foi entregue por um desenvolvedor que cometeu <strong>8 erros</strong> ao longo do código — alguns de configuração, outros de anotações e outros de lógica.</p>
+          <p>Sua tarefa é <strong>ler o código com atenção</strong>, identificar cada erro, corrigir e entregar o sistema funcionando. Para cada erro encontrado você deverá documentar no README: qual arquivo, qual linha, qual era o erro e qual é a correção.</p>
+          <p style="margin-top:4px; font-size:0.85rem; color:var(--green-700); font-weight:600;">💡 Os erros estão distribuídos entre pom.xml, entidades JPA, DTOs, controllers e repositórios.</p>
+        </div>
+      </section>
+
+      <!-- CONTEXTO DO SISTEMA -->
+      <section id="contexto" style="scroll-margin-top:80px; margin-bottom:48px;">
+        <div class="section-label" style="margin-bottom:16px;">🏫 O sistema escolar</div>
+
+        <div style="overflow-x:auto; margin-bottom:8px;">
+          <table>
+            <thead>
+              <tr><th>Entidade</th><th>Descrição</th><th>Campos principais</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>👨‍🏫 Professor</td>
+                <td>Docente cadastrado na escola</td>
+                <td><code class="inline">nome</code>, <code class="inline">email</code>, <code class="inline">registro</code>, <code class="inline">disciplina</code></td>
+              </tr>
+              <tr>
+                <td>🎒 Aluno</td>
+                <td>Estudante matriculado</td>
+                <td><code class="inline">nome</code>, <code class="inline">email</code>, <code class="inline">ra</code>, <code class="inline">curso</code></td>
+              </tr>
+              <tr>
+                <td>📋 Matrícula</td>
+                <td>Relaciona aluno e professor em um turno</td>
+                <td><code class="inline">turno</code>, <code class="inline">semestre</code>, <code class="inline">dataMatricula</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+
+      </section>
+
+      <!-- ESTRUTURA DO PROJETO -->
+      <section id="estrutura" style="scroll-margin-top:80px; margin-bottom:48px;">
+        <div class="section-label" style="margin-bottom:16px;">🗂️ Estrutura de arquivos do projeto</div>
+
+        <div class="entrega-card">
+          <div class="entrega-header">
+            <div class="gh-icon">☕</div>
+            <div>
+              <strong>com.github.app — Sistema Escolar</strong><br>
+              <span>Estrutura completa do projeto Spring Boot</span>
+            </div>
+          </div>
+          <div class="entrega-body">
+            <div class="ftree">
+              <div class="ftree-root">☕ src/main/java/com/github/app/</div>
+              <div class="ftree-grid">
+
+                <!-- controller -->
+                <div class="ftree-group">
+                  <div class="ftree-group-title">controller/</div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> AlunoController.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> MatriculaController.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> ProfessorController.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> OlaController.java</div>
+                </div>
+
+                <!-- model/aluno -->
+                <div class="ftree-group">
+                  <div class="ftree-group-title">model / aluno/</div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> Aluno.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> AlunoRepository.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> DadosListagemAluno.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosCadastroAluno.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosAtualizacaoAluno.java</div>
+                </div>
+
+                <!-- model/professor -->
+                <div class="ftree-group">
+                  <div class="ftree-group-title">model / professor/</div>
+                  <div class="ftree-file is-bug"><span class="f-icon">☕</span> Professor.java <span class="f-bug-tag">erro?</span></div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> ProfessorRepository.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosCadastroProfessor.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosAtualizacaoProfessor.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosListagemProfessor.java</div>
+                  <div class="ftree-file"><span class="f-icon">📄</span> Disciplina.java <span class="f-note">enum</span></div>
+                </div>
+
+                <!-- model/matricula + endereco -->
+                <div class="ftree-group">
+                  <div class="ftree-group-title">model / matricula/</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> Matricula.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> MatriculaRepository.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosCadastroMatricula.java</div>
+                  <div class="ftree-file"><span class="f-icon">📄</span> Turno.java <span class="f-note">enum</span></div>
+                  <div style="height:10px;"></div>
+                  <div class="ftree-group-title" style="margin-top:4px;">model / endereco/</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> Endereco.java</div>
+                  <div class="ftree-file"><span class="f-icon">☕</span> DadosCadastroEndereco.java</div>
+                </div>
+
+              </div>
+              <!-- pom.xml -->
+              <div class="ftree-single">
+                <span>📦</span> pom.xml
+                <span class="f-bug-tag">erro?</span>
+                <span style="margin-left:auto; font-size:0.68rem; color:#8b949e;">raiz do projeto</span>
+              </div>
+            </div>
+
+            <div class="callout bug" style="margin:0;">
+              <span class="callout-icon">🐛</span>
+              <div><strong>Arquivos marcados em vermelho</strong>Os arquivos destacados em vermelho na árvore acima são os que <em>podem</em> conter erros — mas não necessariamente todos eles. Procure com atenção.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMO EXECUTAR -->
+      <section id="como-executar" style="scroll-margin-top:80px; margin-bottom:48px;">
+        <div class="section-label" style="margin-bottom:16px;">▶️ Como executar o projeto</div>
+
+        <!-- CARD DE CLONE -->
+        <div class="entrega-card" style="margin-bottom:28px;">
+          <div class="entrega-header">
+            <div class="gh-icon">🐙</div>
+            <div>
+              <strong>Repositório para clonar</strong><br>
+              <span>Este é o projeto com os 8 erros — clone-o para começar a atividade</span>
+            </div>
+          </div>
+          <div class="entrega-body">
+            <a href="https://github.com/williamfirmino92/sistema_escolar_java"
+               target="_blank"
+               style="display:flex; align-items:center; gap:10px; background:#161b22; border:1px solid #30363d;
+                      border-radius:8px; padding:14px 16px; text-decoration:none; margin-bottom:14px;
+                      transition: border-color .15s;"
+               onmouseover="this.style.borderColor='#be123c'" onmouseout="this.style.borderColor='#30363d'">
+              <span style="font-size:1.2rem;">🐙</span>
+              <div>
+                <div style="font-family:var(--mono); font-size:0.88rem; font-weight:700; color:#79c0ff;">
+                  github.com/williamfirmino92/sistema_escolar_java
+                </div>
+                <div style="font-size:0.75rem; color:#8b949e; margin-top:2px;">Clique para abrir no GitHub ↗</div>
+              </div>
+            </a>
+
+            <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#8b949e; margin-bottom:8px;">
+              Comando para clonar</div>
+            <div style="background:#0d1117; border:1px solid #30363d; border-radius:7px; padding:12px 16px;
+                        font-family:var(--mono); font-size:0.83rem; color:#e6edf3; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <span>git clone https://github.com/williamfirmino92/sistema_escolar_java.git</span>
+              <button onclick="navigator.clipboard.writeText('git clone https://github.com/williamfirmino92/sistema_escolar_java.git'); this.textContent='✓ Copiado'; setTimeout(()=>this.textContent='Copiar',2000);"
+                      style="background:#21262d; border:1px solid #30363d; color:#8b949e; font-size:0.72rem;
+                             padding:4px 10px; border-radius:5px; cursor:pointer; white-space:nowrap; transition:background .15s;"
+                      onmouseover="this.style.background='#30363d'" onmouseout="this.style.background='#21262d'">
+                Copiar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <div class="step-num">1</div>
+            <div>Clone o repositório acima e abra o projeto na sua IDE (IntelliJ IDEA, Eclipse ou VS Code com extensão Java).</div>
+          </li>
+          <li>
+            <div class="step-num">2</div>
+            <div>Abra o <code class="inline">pom.xml</code> e verifique se todas as dependências estão corretas. A IDE mostrará erros de resolução caso algum artefato não exista no Maven.</div>
+          </li>
+          <li>
+            <div class="step-num">3</div>
+            <div>Execute a classe <code class="inline">AppApplication.java</code>. Se houver erro de compilação, leia a mensagem com atenção — ela indica o arquivo e a linha do problema.</div>
+          </li>
+          <li>
+            <div class="step-num">4</div>
+            <div>Com o servidor rodando, use o <strong>Insomnia</strong> ou <strong>Postman</strong> para testar os endpoints diretamente — não é necessário autenticação.</div>
+          </li>
+          <li>
+            <div class="step-num">5</div>
+            <div>Teste cada endpoint: <code class="inline">POST /professores</code>, <code class="inline">GET /alunos</code>, <code class="inline">PUT /alunos</code>, <code class="inline">DELETE /matriculas/{id}</code>, etc. Observe se o comportamento está correto.</div>
+          </li>
+          <li>
+            <div class="step-num">6</div>
+            <div>Corrija cada erro encontrado, documente no README e faça o commit das correções no GitHub.</div>
+          </li>
+        </ol>
+
+        <div class="callout info">
+          <span class="callout-icon">ℹ️</span>
+          <div><strong>Console H2</strong>Com o projeto rodando, acesse <code class="inline">http://localhost:8080/h2-console</code> para visualizar as tabelas criadas no banco de dados em memória. Isso ajuda a identificar erros de mapeamento de entidades.</div>
+        </div>
+      </section>
+
+      <!-- ══════ PROFESSOR ══════ -->
+      <div id="professor" class="class-card">
+        <div class="class-header">
+          <div class="class-header-left">
+            <div class="class-icon">👨‍🏫</div>
+            <div class="class-title-block">
+              <h3>Entidade — <code style="font-size:0.95rem;">Professor</code></h3>
+              <div class="class-subtitle">model/professor/ · tabela professores no banco</div>
+            </div>
+          </div>
+          <span class="class-type-badge type-entity">Entity</span>
+        </div>
+
+        <div class="class-body">
+          <p>Representa um professor cadastrado no sistema. Possui endereço embutido via <code class="inline">@Embedded</code> e disciplina representada por um enum.</p>
+
+          <div class="section-label">Atributos</div>
+          <ul class="attr-list">
+            <li><code>id</code>         <span class="attr-desc">— Integer · gerado automaticamente pelo banco</span></li>
+            <li><code>nome</code>        <span class="attr-desc">— String · nome completo</span></li>
+            <li><code>email</code>       <span class="attr-desc">— String · e-mail do professor</span></li>
+            <li><code>telefone</code>    <span class="attr-desc">— String · número de contato</span></li>
+            <li><code>registro</code>    <span class="attr-desc">— String · número de registro profissional</span></li>
+            <li><code>ativo</code>       <span class="attr-desc">— Boolean · true por padrão</span></li>
+            <li><code>disciplina</code>  <span class="attr-desc">— Enum Disciplina · ex: MATEMATICA, PORTUGUES, HISTORIA…</span></li>
+            <li><code>endereco</code>    <span class="attr-desc">— Endereco embutido · logradouro, bairro, cep, cidade, uf</span></li>
+          </ul>
+
+          <div class="section-label">Endpoints disponíveis</div>
+          <ul class="attr-list">
+            <li><code>POST /professores</code>      <span class="attr-desc">— cadastrar novo professor</span></li>
+            <li><code>GET /professores</code>       <span class="attr-desc">— listar por paginação</span></li>
+            <li><code>GET /professores/listar</code><span class="attr-desc">— listar todos (sem página)</span></li>
+            <li><code>GET /professores/todos</code> <span class="attr-desc">— listar entidade completa</span></li>
+            <li><code>PUT /professores</code>       <span class="attr-desc">— atualizar dados</span></li>
+            <li><code>DELETE /professores/{id}</code><span class="attr-desc">— excluir professor</span></li>
+          </ul>
+
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div><strong>Atenção</strong>O método <code class="inline">atualizarInformacoes()</code> da entidade Professor atualiza nome, e-mail, telefone e endereço. Verifique se todos os campos estão sendo atualizados corretamente.</div>
+          </div>
+        </div>
+
+        <div class="class-footer">
+          <div class="concept-tags">
+            <span class="concept-tag">@Entity</span>
+            <span class="concept-tag">@Table</span>
+            <span class="concept-tag">@Embedded</span>
+            <span class="concept-tag">@Enumerated</span>
+            <span class="concept-tag">@Transactional</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ ALUNO ══════ -->
+      <div id="aluno" class="class-card">
+        <div class="class-header">
+          <div class="class-header-left">
+            <div class="class-icon">🎒</div>
+            <div class="class-title-block">
+              <h3>Entidade — <code style="font-size:0.95rem;">Aluno</code></h3>
+              <div class="class-subtitle">model/aluno/ · tabela alunos no banco</div>
+            </div>
+          </div>
+          <span class="class-type-badge type-entity">Entity</span>
+        </div>
+
+        <div class="class-body">
+          <p>Representa um estudante matriculado na escola. Possui Registro de Aluno (RA), curso e endereço.</p>
+
+          <div class="section-label">Atributos</div>
+          <ul class="attr-list">
+            <li><code>id</code>      <span class="attr-desc">— Integer · gerado automaticamente</span></li>
+            <li><code>nome</code>    <span class="attr-desc">— String · nome completo do aluno</span></li>
+            <li><code>email</code>   <span class="attr-desc">— String · e-mail institucional</span></li>
+            <li><code>telefone</code><span class="attr-desc">— String · número de contato</span></li>
+            <li><code>ra</code>      <span class="attr-desc">— String · Registro de Aluno (identificador único)</span></li>
+            <li><code>curso</code>   <span class="attr-desc">— String · nome do curso</span></li>
+            <li><code>ativo</code>   <span class="attr-desc">— Boolean · true por padrão</span></li>
+            <li><code>endereco</code><span class="attr-desc">— Endereco embutido</span></li>
+          </ul>
+
+          <div class="section-label">Endpoints disponíveis</div>
+          <ul class="attr-list">
+            <li><code>POST /alunos</code>      <span class="attr-desc">— cadastrar novo aluno</span></li>
+            <li><code>GET /alunos</code>       <span class="attr-desc">— listar por paginação</span></li>
+            <li><code>GET /alunos/listar</code><span class="attr-desc">— listar todos (retorna DadosListagemAluno)</span></li>
+            <li><code>GET /alunos/todos</code> <span class="attr-desc">— listar entidade completa</span></li>
+            <li><code>PUT /alunos</code>       <span class="attr-desc">— atualizar dados</span></li>
+            <li><code>DELETE /alunos/{id}</code><span class="attr-desc">— excluir aluno</span></li>
+          </ul>
+
+          <div class="callout bug">
+            <span class="callout-icon">🐛</span>
+            <div><strong>Dica de investigação</strong>Ao listar alunos via <code class="inline">GET /alunos/listar</code>, verifique se o JSON retornado tem os campos <code class="inline">nome</code> e <code class="inline">email</code> com os valores corretos. Além disso, verifique a anotação <code class="inline">@Table</code> da entidade e o tipo genérico do repository.</div>
+          </div>
+        </div>
+
+        <div class="class-footer">
+          <div class="concept-tags">
+            <span class="concept-tag">@Entity</span>
+            <span class="concept-tag">@Table</span>
+            <span class="concept-tag">JpaRepository</span>
+            <span class="concept-tag">DTO · record</span>
+            <span class="concept-tag">@PutMapping</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ MATRÍCULA ══════ -->
+      <div id="matricula" class="class-card">
+        <div class="class-header">
+          <div class="class-header-left">
+            <div class="class-icon">📋</div>
+            <div class="class-title-block">
+              <h3>Entidade — <code style="font-size:0.95rem;">Matrícula</code></h3>
+              <div class="class-subtitle">model/matricula/ · relaciona Aluno ↔ Professor</div>
+            </div>
+          </div>
+          <span class="class-type-badge type-entity">Entity</span>
+        </div>
+
+        <div class="class-body">
+          <p>Representa a matrícula de um aluno em uma turma de determinado professor. Contém turno (MANHA/TARDE/NOITE), semestre e data.</p>
+
+          <div class="section-label">Atributos</div>
+          <ul class="attr-list">
+            <li><code>id</code>            <span class="attr-desc">— Integer · gerado automaticamente</span></li>
+            <li><code>aluno</code>         <span class="attr-desc">— @ManyToOne · referência ao Aluno</span></li>
+            <li><code>professor</code>     <span class="attr-desc">— @ManyToOne · referência ao Professor</span></li>
+            <li><code>turno</code>         <span class="attr-desc">— Enum Turno · MANHA, TARDE ou NOITE</span></li>
+            <li><code>semestre</code>      <span class="attr-desc">— String · ex: "2026.1"</span></li>
+            <li><code>observacao</code>    <span class="attr-desc">— String · observações adicionais</span></li>
+            <li><code>dataMatricula</code> <span class="attr-desc">— LocalDateTime · data do cadastro</span></li>
+          </ul>
+
+          <div class="section-label">Endpoints disponíveis</div>
+          <ul class="attr-list">
+            <li><code>POST /matriculas</code>          <span class="attr-desc">— registrar matrícula (informe alunoId, professorId e turno)</span></li>
+            <li><code>GET /matriculas</code>           <span class="attr-desc">— listar todas as matrículas</span></li>
+            <li><code>DELETE /matriculas/{id}</code>   <span class="attr-desc">— cancelar matrícula pelo ID</span></li>
+          </ul>
+
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div><strong>@PathVariable</strong>Ao chamar <code class="inline">DELETE /matriculas/1</code>, a variável da URL é <code class="inline">{id}</code>. Verifique se o parâmetro no método Java tem exatamente esse nome.</div>
+          </div>
+        </div>
+
+        <div class="class-footer">
+          <div class="concept-tags">
+            <span class="concept-tag">@ManyToOne</span>
+            <span class="concept-tag">@JoinColumn</span>
+            <span class="concept-tag">@PathVariable</span>
+            <span class="concept-tag">@DeleteMapping</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ CRITÉRIOS ══════ -->
+      <section id="criterios" style="scroll-margin-top:80px; margin-bottom:48px;">
+        <div class="section-label" style="margin-bottom:16px;">🍪 Critérios de avaliação</div>
+
+        <div class="bug-counter">
+          <div class="count">8</div>
+          <div>erros escondidos no projeto. Cada um encontrado e corrigido vale pontos.</div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Critério</th>
+                <th>Descrição</th>
+                <th style="text-align:right;">Pontos</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Erros encontrados</td>
+                <td>Cada erro corretamente identificado e corrigido no código</td>
+                <td style="text-align:right; font-family:var(--mono);">8 × 10 pts</td>
+              </tr>
+              <tr>
+                <td>Projeto compilando</td>
+                <td>O projeto deve compilar sem erros após as correções</td>
+                <td style="text-align:right; font-family:var(--mono);">incluído</td>
+              </tr>
+              <tr>
+                <td>Endpoints funcionando</td>
+                <td>Todos os endpoints devem responder corretamente (professor, aluno, matrícula)</td>
+                <td style="text-align:right; font-family:var(--mono);">incluído</td>
+              </tr>
+              <tr>
+                <td>README no GitHub</td>
+                <td>Descrição de cada erro: arquivo, linha, o que estava errado e a correção aplicada</td>
+                <td style="text-align:right; font-family:var(--mono);">bônus</td>
+              </tr>
+              <tr class="pts-total">
+                <td colspan="2" style="font-weight:700;">TOTAL</td>
+                <td style="text-align:right; font-family:var(--mono); font-weight:700; color:var(--green-700) !important;">100 pts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout tip" style="margin-top:16px;">
+          <span class="callout-icon">💡</span>
+          <div><strong>Como pontuar o máximo</strong>Documente cada erro encontrado no README com: nome do arquivo, descrição do erro, por que ele causa falha e qual foi a correção. Uma documentação clara mostra que você entendeu o problema — não apenas copiou uma solução.</div>
+        </div>
+      </section>
+
+      <!-- ══════ ENTREGA GITHUB ══════ -->
+      <section id="entrega" style="scroll-margin-top:80px; margin-bottom:36px;">
+        <div class="section-label" style="margin-bottom:16px;">📁 Entrega no GitHub</div>
+
+        <div class="entrega-card">
+          <div class="entrega-header">
+            <div class="gh-icon">🐙</div>
+            <div>
+              <strong>Repositório no GitHub</strong><br>
+              <span>O projeto corrigido deve estar publicado antes do prazo</span>
+            </div>
+          </div>
+          <div class="entrega-body">
+
+            <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#8b949e; margin-bottom:10px;">
+              Estrutura esperada do repositório</div>
+            <div class="file-tree">
+<span class="dir">sistema-escolar/</span>
+├── <span class="dir">src/</span>
+│   └── <span class="dir">main/java/com/github/app/</span>     <span class="note"># código corrigido</span>
+├── <span class="file">pom.xml</span>                          <span class="note"># dependências corrigidas</span>
+└── <span class="file">README.md</span>                        <span class="note"># documentação dos erros encontrados</span>
+            </div>
+
+            <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#8b949e; margin-bottom:10px;">
+              O README.md deve conter</div>
+            <ul class="readme-list">
+              <li>Nome completo do aluno</li>
+              <li>Descrição do sistema escolar (o que ele faz)</li>
+              <li>Lista dos 8 erros: arquivo, linha, descrição do erro e correção aplicada</li>
+              <li>Instruções de como executar o projeto corrigido</li>
+              <li>Exemplos de requisições (JSON) para testar os endpoints</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <span class="callout-icon">⚠️</span>
+          <div><strong>Atenção ao prazo</strong>O link do repositório deve ser enviado até <strong>29/07/2026 às 23:00</strong>. Repositórios privados sem acesso ao avaliador não serão corrigidos. Certifique-se de que o repositório é público.</div>
+        </div>
+      </section>
+
+      <!-- NOTA FINAL -->
+      <div class="story-box" style="margin-top:8px;">
+        <div class="story-label">🚀 Bons estudos!</div>
+        <h3>Dicas para uma entrega nota 10</h3>
+        <p>Comece pelo <code class="inline">pom.xml</code> — se as dependências estiverem erradas, o projeto nem compila. Depois analise as entidades (<code class="inline">@Entity</code>, <code class="inline">@Table</code>, tipos de ID). Em seguida, revise os controllers (anotações HTTP e <code class="inline">@PathVariable</code>). Por último, verifique a lógica dos métodos nas entidades.</p>
+        <p>Use o console H2 e o log do Spring Boot como aliados — eles mostram quando uma tabela não foi criada corretamente ou quando um endpoint falha. Um README bem escrito mostra que você não apenas corrigiu, mas <em>entendeu</em> por que estava errado. 💪</p>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const p = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+      document.getElementById('progress').style.width = p + '%';
+    });
+
+    const navLinks = document.querySelectorAll('.nav-item[href]');
+    const sections = document.querySelectorAll('[id]');
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          navLinks.forEach(a => a.classList.remove('active'));
+          const active = document.querySelector(`.nav-item[href="#${e.target.id}"]`);
+          if (active) active.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach(s => obs.observe(s));
+
+    // ─── Dark mode ───────────────────────────────
+    const themeToggle = document.getElementById('themeToggle');
+    function applyTheme(dark) {
+      document.body.classList.toggle('dark', dark);
+      themeToggle.textContent = dark ? '☀️' : '🌙';
+      themeToggle.title = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+    }
+    applyTheme(localStorage.getItem('theme') === 'dark');
+    themeToggle.addEventListener('click', () => {
+      const isDark = document.body.classList.contains('dark');
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+      applyTheme(!isDark);
+    });
+
+    // ─── Toggle sidebar ──────────────────────────
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebar = document.getElementById('sidebar');
+    const main = document.getElementById('main');
+    function applySidebar(hidden) {
+      sidebar.classList.toggle('hidden', hidden);
+      main.classList.toggle('expanded', hidden);
+      sidebarToggle.classList.toggle('hidden', hidden);
+      sidebarToggle.textContent = hidden ? '›' : '‹';
+      sidebarToggle.title = hidden ? 'Mostrar menu lateral' : 'Esconder menu lateral';
+    }
+    sidebarToggle.addEventListener('click', () => {
+      const isHidden = sidebar.classList.contains('hidden');
+      localStorage.setItem('sidebar-hidden', !isHidden);
+      applySidebar(!isHidden);
+    });
+    applySidebar(localStorage.getItem('sidebar-hidden') === 'true');
+  </script>
+</body>
+</html>
